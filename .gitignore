@@ -2,3 +2,7 @@ node_modules/
 .expo/
 android/app/build/
 *.apk
+*.log
+.venv/
+*.hprof
+.gradle/

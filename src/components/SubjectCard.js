@@ -1,94 +1,103 @@
 import React from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { useTheme } from '../store/themeStore';
 
-function ProgressBar({ percent, color }) {
-  return (
-    <View style={styles.progressContainer}>
-      <View style={[styles.progressBar, { width: `${Math.min(percent, 100)}%`, backgroundColor: color }]} />
-    </View>
-  );
-}
+// Helper to get color based on percentage
+const getColor = (pct, isDark) => {
+  if (pct >= 75) return { 
+    main: isDark ? '#4ade80' : '#22c55e', 
+    bg: isDark ? '#14532d' : '#dcfce7', 
+    text: isDark ? '#86efac' : '#16a34a' 
+  };
+  if (pct >= 65) return { 
+    main: isDark ? '#fbbf24' : '#f59e0b', 
+    bg: isDark ? '#78350f' : '#fef3c7', 
+    text: isDark ? '#fcd34d' : '#d97706' 
+  };
+  return { 
+    main: isDark ? '#f87171' : '#ef4444', 
+    bg: isDark ? '#7f1d1d' : '#fee2e2', 
+    text: isDark ? '#fca5a5' : '#dc2626' 
+  };
+};
 
 export default function SubjectCard({ subject, metrics, labMetrics, onPress }) {
-  const { currentPercent, isEligible, canMissCount, needToAttendCount, effectiveTotal, attendedWeight, totalPlannedClasses } = metrics;
-
-  let statusColor = '#10b981';
-  let statusBg = '#d1fae5';
-  let statusText = 'On Track';
+  const { theme, isDark } = useTheme();
   
-  if (!isEligible) {
-    statusColor = '#ef4444';
-    statusBg = '#fee2e2';
-    statusText = 'Below 75%';
-  } else if (canMissCount <= 1) {
-    statusColor = '#f59e0b';
-    statusBg = '#fef3c7';
-    statusText = 'At Risk';
-  }
+  const { 
+    currentPercent, 
+    effectiveTotal, 
+    attendedWeight, 
+    classesRemaining,
+    canMissCount,
+    needToAttendCount
+  } = metrics;
 
   const attended = Math.round(attendedWeight);
   const total = Math.round(effectiveTotal);
+  const colors = getColor(currentPercent, isDark);
   const showLabWarning = labMetrics && !labMetrics.isLabEligible;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-      <View style={styles.topRow}>
-        <View style={styles.iconCircle}>
-          <Text style={styles.iconText}>{subject.name.charAt(0).toUpperCase()}</Text>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card }, pressed && styles.cardPressed]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={[styles.avatar, { backgroundColor: colors.main }]}>
+          <Text style={styles.avatarText}>{subject.name.charAt(0).toUpperCase()}</Text>
         </View>
-        <View style={styles.titleSection}>
-          <View style={styles.titleRow}>
-            <Text style={styles.name} numberOfLines={1}>{subject.name}</Text>
-            {subject.hasLab && (
-              <View style={[styles.labBadge, showLabWarning && { backgroundColor: '#fef3c7' }]}>
-                <Text style={[styles.labBadgeText, showLabWarning && { color: '#f59e0b' }]}>🔬</Text>
-              </View>
-            )}
+        <View style={styles.headerInfo}>
+          <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>{subject.name}</Text>
+          <Text style={[styles.meta, { color: theme.textMuted }]}>{subject.creditHours || 3} CH {subject.hasLab ? '• Lab' : ''}</Text>
+        </View>
+        {showLabWarning && (
+          <View style={styles.labWarningDot} />
+        )}
+      </View>
+
+      {/* Main Stats Row */}
+      <View style={styles.mainRow}>
+        <View style={styles.pctSection}>
+          <Text style={[styles.pctValue, { color: colors.main }]}>{currentPercent.toFixed(0)}</Text>
+          <Text style={[styles.pctSymbol, { color: colors.main }]}>%</Text>
+        </View>
+        
+        <View style={styles.progressSection}>
+          <View style={styles.progressLabels}>
+            <Text style={[styles.progressText, { color: theme.text }]}>{attended} / {total}</Text>
+            <Text style={[styles.progressSubtext, { color: theme.textMuted }]}>{classesRemaining} left</Text>
           </View>
-          <Text style={styles.classCount}>{attended}/{total} classes • {subject.creditHours || 3} credits</Text>
-        </View>
-        <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
-          <Text style={[styles.statusText, { color: statusColor }]}>{statusText}</Text>
+          <View style={[styles.progressTrack, { backgroundColor: theme.bgSecondary }]}>
+            <View style={[styles.progressFill, { width: `${Math.min(currentPercent, 100)}%`, backgroundColor: colors.main }]} />
+            <View style={[styles.marker, { left: '65%', backgroundColor: theme.textMuted }]} />
+            <View style={[styles.marker, styles.markerStrong, { left: '75%', backgroundColor: theme.textSecondary }]} />
+          </View>
         </View>
       </View>
 
-      <View style={styles.percentRow}>
-        <Text style={styles.percentLabel}>Attendance</Text>
-        <Text style={[styles.percentValue, { color: statusColor }]}>{currentPercent.toFixed(1)}%</Text>
-      </View>
-      <ProgressBar percent={currentPercent} color={statusColor} />
-
-      <View style={styles.statsRow}>
-        <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: canMissCount > 0 ? '#10b981' : '#ef4444' }]}>✓ {canMissCount}</Text>
-          <Text style={styles.statLabel}>Can miss</Text>
-        </View>
-        {needToAttendCount > 0 && (
-          <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: '#ef4444' }]}>⚠ {needToAttendCount}</Text>
-            <Text style={styles.statLabel}>Must attend</Text>
+      {/* Quick Stats Pills */}
+      <View style={styles.quickStats}>
+        {canMissCount > 0 ? (
+          <View style={[styles.statPill, { backgroundColor: colors.bg }]}>
+            <Text style={[styles.statPillText, { color: colors.text }]}>{canMissCount} can skip</Text>
+          </View>
+        ) : needToAttendCount > 0 ? (
+          <View style={[styles.statPill, { backgroundColor: isDark ? '#7f1d1d' : '#fee2e2' }]}>
+            <Text style={[styles.statPillText, { color: isDark ? '#fca5a5' : '#dc2626' }]}>{needToAttendCount} must attend</Text>
+          </View>
+        ) : (
+          <View style={[styles.statPill, { backgroundColor: theme.bgSecondary }]}>
+            <Text style={[styles.statPillText, { color: theme.textSecondary }]}>On track</Text>
           </View>
         )}
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>📅 {totalPlannedClasses - total}</Text>
-          <Text style={styles.statLabel}>Remaining</Text>
-        </View>
-      </View>
-
-      {subject.hasLab && labMetrics && (
-        <View style={[styles.labRow, showLabWarning && { backgroundColor: '#fef3c7', marginHorizontal: -18, paddingHorizontal: 18, marginBottom: -18, paddingBottom: 18, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 }]}>
-          <View style={styles.labInfo}>
-            <Text style={styles.labLabel}>🔬 Lab Status</Text>
-            <Text style={styles.labAttendance}>{labMetrics.labAttended}/{labMetrics.labTotal} attended</Text>
-          </View>
-          <View style={styles.labMissesBox}>
-            <Text style={[styles.labMissesValue, { color: labMetrics.labMissesRemaining > 0 ? '#10b981' : '#ef4444' }]}>
-              {labMetrics.labMissesRemaining}
+        
+        {subject.hasLab && labMetrics && (
+          <View style={[styles.statPill, { backgroundColor: labMetrics.labMissesRemaining > 0 ? theme.purpleBg : (isDark ? '#7f1d1d' : '#fee2e2') }]}>
+            <Text style={[styles.statPillText, { color: labMetrics.labMissesRemaining > 0 ? theme.purple : (isDark ? '#fca5a5' : '#dc2626') }]}>
+              Lab: {labMetrics.labMissesRemaining} left
             </Text>
-            <Text style={styles.labMissesLabel}>misses left</Text>
           </View>
-        </View>
-      )}
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -97,154 +106,135 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#fff',
     borderRadius: 20,
-    padding: 18,
-    marginBottom: 14,
+    padding: 16,
+    marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardPressed: {
+    opacity: 0.95,
     transform: [{ scale: 0.98 }],
   },
-  topRow: {
+  
+  // Header
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#6366f1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  iconText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  titleSection: {
-    flex: 1,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  name: {
-    color: '#1e293b',
-    fontSize: 17,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
-  labBadge: {
-    backgroundColor: '#f3e8ff',
-    width: 24,
-    height: 24,
+  avatar: {
+    width: 40,
+    height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  labBadgeText: {
-    fontSize: 12,
-    color: '#7c3aed',
-  },
-  classCount: {
-    color: '#94a3b8',
-    fontSize: 13,
-    marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  percentRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  percentLabel: {
-    color: '#64748b',
-    fontSize: 13,
-  },
-  percentValue: {
+  avatarText: {
+    color: '#fff',
     fontSize: 18,
     fontWeight: '700',
   },
-  progressContainer: {
-    height: 8,
-    backgroundColor: '#e2e8f0',
-    borderRadius: 4,
-    overflow: 'hidden',
-    marginBottom: 16,
+  headerInfo: {
+    flex: 1,
+    marginLeft: 12,
   },
-  progressBar: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    gap: 20,
-  },
-  statItem: {
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 15,
+  name: {
+    fontSize: 16,
     fontWeight: '600',
     color: '#1e293b',
   },
-  statLabel: {
-    fontSize: 11,
+  meta: {
+    fontSize: 12,
     color: '#94a3b8',
     marginTop: 2,
   },
-  labRow: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)',
+  labWarningDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#f59e0b',
+  },
+  
+  // Main Row
+  mainRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    marginBottom: 12,
   },
-  labInfo: {
+  pctSection: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginRight: 16,
+  },
+  pctValue: {
+    fontSize: 36,
+    fontWeight: '800',
+    letterSpacing: -2,
+    lineHeight: 40,
+  },
+  pctSymbol: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  progressSection: {
     flex: 1,
   },
-  labLabel: {
+  progressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  progressText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#64748b',
-    marginBottom: 2,
+    color: '#1e293b',
   },
-  labAttendance: {
+  progressSubtext: {
     fontSize: 12,
     color: '#94a3b8',
   },
-  labMissesBox: {
-    alignItems: 'center',
+  progressTrack: {
+    height: 6,
     backgroundColor: '#f1f5f9',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 3,
+    position: 'relative',
+    overflow: 'visible',
   },
-  labMissesValue: {
-    fontSize: 18,
-    fontWeight: '700',
+  progressFill: {
+    height: '100%',
+    borderRadius: 3,
   },
-  labMissesLabel: {
-    fontSize: 10,
-    color: '#94a3b8',
+  marker: {
+    position: 'absolute',
+    top: -2,
+    width: 2,
+    height: 10,
+    backgroundColor: '#cbd5e1',
+    borderRadius: 1,
+    marginLeft: -1,
+  },
+  markerStrong: {
+    backgroundColor: '#94a3b8',
+    height: 12,
+    top: -3,
+  },
+  
+  // Quick Stats
+  quickStats: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  statPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  statPillText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

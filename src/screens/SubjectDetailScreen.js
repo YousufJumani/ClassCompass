@@ -1,17 +1,36 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, ToastAndroid, Platform, Alert, Modal, TextInput, ScrollView, Switch } from 'react-native';
+import React, { useMemo, useState, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View, ToastAndroid, Platform, Modal, TextInput, ScrollView, Switch, TouchableOpacity, Animated } from 'react-native';
 import { useSubjects } from '../store/subjectsStore';
+import { useTheme } from '../store/themeStore';
 import { computeSubjectMetrics, computeLabMetrics, simulateMissNextClass, simulateMissNextLab } from '../logic/attendanceLogic';
+import CustomDialog from '../components/CustomDialog';
 
 function showToast(message) {
   if (Platform.OS === 'android') {
     ToastAndroid.show(message, ToastAndroid.SHORT);
-  } else {
-    Alert.alert('', message);
   }
 }
 
-function EditModal({ visible, onClose, subject, onSave }) {
+// Get color based on percentage
+const getColor = (pct, isDark) => {
+  if (pct >= 75) return { 
+    main: isDark ? '#4ade80' : '#22c55e', 
+    bg: isDark ? '#14532d' : '#dcfce7', 
+    text: isDark ? '#86efac' : '#16a34a' 
+  };
+  if (pct >= 65) return { 
+    main: isDark ? '#fbbf24' : '#f59e0b', 
+    bg: isDark ? '#78350f' : '#fef3c7', 
+    text: isDark ? '#fcd34d' : '#d97706' 
+  };
+  return { 
+    main: isDark ? '#f87171' : '#ef4444', 
+    bg: isDark ? '#7f1d1d' : '#fee2e2', 
+    text: isDark ? '#fca5a5' : '#dc2626' 
+  };
+};
+
+function EditModal({ visible, onClose, subject, onSave, theme }) {
   const [name, setName] = useState(subject?.name || '');
   const [creditHours, setCreditHours] = useState(subject?.creditHours?.toString() || '3');
   const [minPercent, setMinPercent] = useState(subject?.minPercent?.toString() || '75');
@@ -50,37 +69,37 @@ function EditModal({ visible, onClose, subject, onSave }) {
 
   return (
     <Modal visible={visible} transparent animationType="slide">
-      <View style={styles.modalOverlay}>
-        <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent}>
-          <Text style={styles.modalTitle}>Edit Subject</Text>
+      <View style={[styles.modalOverlay, { backgroundColor: theme.mode === 'dark' ? 'rgba(0,0,0,0.8)' : 'rgba(0,0,0,0.5)' }]}>
+        <ScrollView style={[styles.modalScroll, { backgroundColor: theme.card }]} contentContainerStyle={styles.modalContent}>
+          <Text style={[styles.modalTitle, { color: theme.text }]}>Edit Subject</Text>
           
-          <Text style={styles.inputLabel}>Subject Name</Text>
+          <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Subject Name</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
             placeholder="Subject name"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={theme.textMuted}
             value={name}
             onChangeText={setName}
           />
           
           <View style={styles.row}>
             <View style={styles.halfInput}>
-              <Text style={styles.inputLabel}>Credit Hours</Text>
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Credit Hours</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
                 placeholder="3"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={theme.textMuted}
                 keyboardType="number-pad"
                 value={creditHours}
                 onChangeText={setCreditHours}
               />
             </View>
             <View style={styles.halfInput}>
-              <Text style={styles.inputLabel}>Required %</Text>
+              <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Required %</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
                 placeholder="75"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={theme.textMuted}
                 keyboardType="number-pad"
                 value={minPercent}
                 onChangeText={setMinPercent}
@@ -88,43 +107,43 @@ function EditModal({ visible, onClose, subject, onSave }) {
             </View>
           </View>
 
-          <View style={styles.infoBox}>
-            <Text style={styles.infoText}>📅 Total Classes: {totalClasses} ({creditHours || 3} credits × 14 weeks)</Text>
+          <View style={[styles.infoBox, { backgroundColor: theme.primaryBg }]}>
+            <Text style={[styles.infoText, { color: theme.primary }]}>📅 Total: {totalClasses} classes ({creditHours || 3} × 14 weeks)</Text>
           </View>
 
-          <View style={styles.switchRow}>
+          <View style={[styles.switchRow, { borderTopColor: theme.border }]}>
             <View>
-              <Text style={styles.switchLabel}>Has Lab Component?</Text>
-              <Text style={styles.switchSubtext}>Labs have 13 sessions total</Text>
+              <Text style={[styles.switchLabel, { color: theme.text }]}>Has Lab?</Text>
+              <Text style={[styles.switchSubtext, { color: theme.textMuted }]}>13 sessions total</Text>
             </View>
             <Switch
               value={hasLab}
               onValueChange={setHasLab}
-              trackColor={{ false: '#e2e8f0', true: '#c7d2fe' }}
-              thumbColor={hasLab ? '#6366f1' : '#94a3b8'}
+              trackColor={{ false: theme.bgSecondary, true: theme.primaryLight }}
+              thumbColor={hasLab ? theme.primary : theme.textMuted}
             />
           </View>
 
           {hasLab && (
-            <View style={styles.labSection}>
+            <View style={[styles.labEditSection, { backgroundColor: theme.purpleBg }]}>
               <View style={styles.row}>
                 <View style={styles.halfInput}>
-                  <Text style={styles.inputLabel}>Lab Credits</Text>
+                  <Text style={[styles.inputLabel, { color: theme.purple }]}>Lab Credits</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
                     placeholder="1"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={theme.textMuted}
                     keyboardType="number-pad"
                     value={labCredits}
                     onChangeText={setLabCredits}
                   />
                 </View>
                 <View style={styles.halfInput}>
-                  <Text style={styles.inputLabel}>Max Lab Misses</Text>
+                  <Text style={[styles.inputLabel, { color: theme.purple }]}>Max Misses</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
                     placeholder="3"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={theme.textMuted}
                     keyboardType="number-pad"
                     value={maxLabMisses}
                     onChangeText={setMaxLabMisses}
@@ -135,10 +154,10 @@ function EditModal({ visible, onClose, subject, onSave }) {
           )}
 
           <View style={styles.modalButtons}>
-            <Pressable style={styles.cancelButton} onPress={onClose}>
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+            <Pressable style={[styles.cancelButton, { backgroundColor: theme.bgSecondary }]} onPress={onClose}>
+              <Text style={[styles.cancelButtonText, { color: theme.textSecondary }]}>Cancel</Text>
             </Pressable>
-            <Pressable style={styles.confirmButton} onPress={handleSave}>
+            <Pressable style={[styles.confirmButton, { backgroundColor: theme.primary }]} onPress={handleSave}>
               <Text style={styles.confirmButtonText}>Save</Text>
             </Pressable>
           </View>
@@ -151,6 +170,7 @@ function EditModal({ visible, onClose, subject, onSave }) {
 export default function SubjectDetailScreen({ route, navigation }) {
   const { subjectId } = route.params;
   const { subjects, updateSubject, archiveSubject } = useSubjects();
+  const { theme, isDark, toggleTheme } = useTheme();
   const subject = subjects.find(s => s.id === subjectId);
 
   const metrics = useMemo(() => (subject ? computeSubjectMetrics(subject) : null), [subject]);
@@ -160,273 +180,350 @@ export default function SubjectDetailScreen({ route, navigation }) {
 
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('class');
+  const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [showLowerLimit, setShowLowerLimit] = useState(false);
+  
+  // Secret dark mode - triple tap counter
+  const tapCount = useRef(0);
+  const tapTimeout = useRef(null);
+
+  const handleSecretTap = () => {
+    tapCount.current += 1;
+    if (tapTimeout.current) clearTimeout(tapTimeout.current);
+    
+    if (tapCount.current >= 3) {
+      toggleTheme();
+      showToast(isDark ? '☀️ Light mode' : '🌙 Dark mode');
+      tapCount.current = 0;
+    } else {
+      tapTimeout.current = setTimeout(() => {
+        tapCount.current = 0;
+      }, 500);
+    }
+  };
 
   if (!subject || !metrics || !sim) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Subject not found.</Text>
+      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+        <Text style={[styles.errorText, { color: theme.danger }]}>Subject not found.</Text>
       </View>
     );
   }
 
+  const { currentPercent, attendedWeight, effectiveTotal, totalPlannedClasses, classesRemaining } = metrics;
+  const colors = getColor(currentPercent, isDark);
+
+  // Calculate can miss for both limits
+  const calcCanMiss = (threshold) => {
+    if (totalPlannedClasses <= 0) return 0;
+    const maxMisses = attendedWeight + classesRemaining - (threshold * totalPlannedClasses);
+    return Math.max(0, Math.floor(maxMisses));
+  };
+  
+  const calcNeedToAttend = (threshold) => {
+    if (currentPercent >= threshold * 100) return 0;
+    const needed = Math.ceil(threshold * totalPlannedClasses - attendedWeight);
+    return Math.max(0, needed);
+  };
+
+  const canMiss75 = calcCanMiss(0.75);
+  const canMiss65 = calcCanMiss(0.65);
+  const needToAttend75 = calcNeedToAttend(0.75);
+  const needToAttend65 = calcNeedToAttend(0.65);
+  const activeLimit = showLowerLimit ? 65 : 75;
+  const activeCanMiss = showLowerLimit ? canMiss65 : canMiss75;
+  const activeNeedToAttend = showLowerLimit ? needToAttend65 : needToAttend75;
+
   const handleMarkClass = status => {
     const now = new Date().toISOString();
-    const updated = {
+    updateSubject({
       ...subject,
       sessions: [
         ...subject.sessions,
-        {
-          id: `${Date.now()}`,
-          subjectId: subject.id,
-          date: now,
-          status,
-          weight: 1,
-          createdAt: now,
-          updatedAt: now,
-        },
+        { id: `${Date.now()}`, subjectId: subject.id, date: now, status, weight: 1, createdAt: now, updatedAt: now },
       ],
-    };
-    updateSubject(updated);
-    showToast(`Class marked ${status}!`);
+    });
+    showToast(status === 'present' ? '✓ Marked Present' : status === 'absent' ? '✗ Marked Absent' : '− Cancelled');
   };
 
   const handleMarkLab = status => {
     const now = new Date().toISOString();
-    const updated = {
+    updateSubject({
       ...subject,
       labSessions: [
         ...(subject.labSessions || []),
-        {
-          id: `lab-${Date.now()}`,
-          subjectId: subject.id,
-          date: now,
-          status,
-          createdAt: now,
-          updatedAt: now,
-        },
+        { id: `lab-${Date.now()}`, subjectId: subject.id, date: now, status, createdAt: now, updatedAt: now },
       ],
-    };
-    updateSubject(updated);
-    showToast(`Lab marked ${status}!`);
+    });
+    showToast(status === 'present' ? '✓ Lab Present' : status === 'absent' ? '✗ Lab Absent' : '− Lab Cancelled');
   };
 
-  const handleDelete = () => {
-    Alert.alert(
-      'Delete Subject',
-      'Are you sure you want to delete this subject?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {
-          archiveSubject(subject.id);
-          navigation.goBack();
-        }},
-      ]
-    );
+  const confirmDelete = () => {
+    archiveSubject(subject.id);
+    navigation.goBack();
   };
-
-  let statusColor = '#10b981';
-  if (!metrics.isEligible) statusColor = '#ef4444';
-  else if (metrics.canMissCount <= 1) statusColor = '#f59e0b';
-
-  const classesRemaining = metrics.totalPlannedClasses - metrics.effectiveTotal;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
-
-      <View style={styles.headerRow}>
-        <View style={styles.iconCircle}>
-          <Text style={styles.iconText}>{subject.name.charAt(0).toUpperCase()}</Text>
-        </View>
-        <View style={styles.headerText}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{subject.name}</Text>
-            {subject.hasLab && (
-              <View style={styles.labBadge}>
-                <Text style={styles.labBadgeText}>🔬 Lab</Text>
-              </View>
-            )}
-          </View>
-          <Text style={styles.subInfo}>{subject.creditHours || 3} credits • {metrics.totalPlannedClasses} classes</Text>
-          <Pressable onPress={() => setEditModalVisible(true)}>
-            <Text style={styles.editLink}>Edit details ✏️</Text>
-          </Pressable>
-        </View>
+    <ScrollView style={[styles.container, { backgroundColor: theme.bg }]} contentContainerStyle={styles.scrollContent}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Text style={[styles.backText, { color: theme.primary }]}>←</Text>
+        </Pressable>
+        <Pressable onPress={() => setEditModalVisible(true)}>
+          <Text style={[styles.editBtn, { color: theme.primary }]}>Edit</Text>
+        </Pressable>
       </View>
 
+      {/* Subject Info - Triple tap for dark mode */}
+      <Pressable style={styles.subjectHeader} onPress={handleSecretTap}>
+        <View style={[styles.avatar, { backgroundColor: colors.main }]}>
+          <Text style={styles.avatarText}>{subject.name.charAt(0).toUpperCase()}</Text>
+        </View>
+        <Text style={[styles.subjectName, { color: theme.text }]}>{subject.name}</Text>
+        <Text style={[styles.subjectMeta, { color: theme.textMuted }]}>
+          {subject.creditHours || 3} Credits {subject.hasLab ? '• Has Lab' : ''}
+        </Text>
+      </Pressable>
+
+      {/* Tab Bar for Lab */}
       {subject.hasLab && (
-        <View style={styles.tabBar}>
+        <View style={[styles.tabBar, { backgroundColor: theme.card }]}>
           <Pressable 
-            style={[styles.tab, activeTab === 'class' && styles.tabActive]} 
+            style={[styles.tab, activeTab === 'class' && { backgroundColor: theme.primary }]} 
             onPress={() => setActiveTab('class')}
           >
-            <Text style={[styles.tabText, activeTab === 'class' && styles.tabTextActive]}>📚 Classes</Text>
+            <Text style={[styles.tabText, { color: activeTab === 'class' ? '#fff' : theme.textSecondary }]}>Classes</Text>
           </Pressable>
           <Pressable 
-            style={[styles.tab, activeTab === 'lab' && styles.tabActive]} 
+            style={[styles.tab, activeTab === 'lab' && { backgroundColor: theme.purple }]} 
             onPress={() => setActiveTab('lab')}
           >
-            <Text style={[styles.tabText, activeTab === 'lab' && styles.tabTextActive]}>🔬 Lab</Text>
+            <Text style={[styles.tabText, { color: activeTab === 'lab' ? '#fff' : theme.textSecondary }]}>Lab</Text>
           </Pressable>
         </View>
       )}
 
+      {/* CLASS TAB */}
       {activeTab === 'class' && (
         <>
-          <View style={styles.ringCard}>
-            <View style={[styles.percentCircle, { borderColor: statusColor + '40' }]}>
-              <Text style={[styles.percentText, { color: statusColor }]}>{metrics.currentPercent.toFixed(0)}%</Text>
-            </View>
-            <Text style={styles.ringLabel}>Class Attendance</Text>
-            <Text style={styles.statusLabel}>
-              {metrics.isEligible ? '✅ Eligible for exams' : '❌ Below required attendance'}
-            </Text>
-          </View>
-
-          <View style={styles.statsGrid}>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>✓</Text>
-              <Text style={styles.statValue}>{metrics.attendedWeight}</Text>
-              <Text style={styles.statLabel}>Attended</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>✗</Text>
-              <Text style={styles.statValue}>{metrics.effectiveTotal - metrics.attendedWeight}</Text>
-              <Text style={styles.statLabel}>Missed</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>🎯</Text>
-              <Text style={[styles.statValue, { color: metrics.canMissCount > 0 ? '#10b981' : '#ef4444' }]}>{metrics.canMissCount}</Text>
-              <Text style={styles.statLabel}>Can miss</Text>
-            </View>
-            {metrics.needToAttendCount > 0 && (
-              <View style={styles.statCard}>
-                <Text style={styles.statEmoji}>⚠️</Text>
-                <Text style={[styles.statValue, { color: '#ef4444' }]}>{metrics.needToAttendCount}</Text>
-                <Text style={styles.statLabel}>Must attend</Text>
+          {/* Main Stats Card */}
+          <View style={[styles.mainCard, { backgroundColor: theme.card }]}>
+            {/* Big Percentage */}
+            <View style={styles.pctRow}>
+              <Text style={[styles.bigPct, { color: colors.main }]}>{currentPercent.toFixed(0)}</Text>
+              <Text style={[styles.bigPctSymbol, { color: colors.main }]}>%</Text>
+              <View style={[styles.statusPill, { backgroundColor: colors.bg }]}>
+                <Text style={[styles.statusPillText, { color: colors.text }]}>
+                  {currentPercent >= 75 ? 'Safe' : currentPercent >= 65 ? 'Warning' : 'Critical'}
+                </Text>
               </View>
-            )}
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>📅</Text>
-              <Text style={styles.statValue}>{classesRemaining}</Text>
-              <Text style={styles.statLabel}>Remaining</Text>
+            </View>
+
+            {/* Progress Bar with markers */}
+            <View style={styles.progressContainer}>
+              <View style={[styles.progressTrack, { backgroundColor: theme.bgSecondary }]}>
+                <View style={[styles.progressFill, { width: `${Math.min(currentPercent, 100)}%`, backgroundColor: colors.main }]} />
+                <View style={[styles.marker, { left: '65%', backgroundColor: theme.textMuted }]} />
+                <View style={[styles.marker, styles.markerStrong, { left: '75%', backgroundColor: theme.textSecondary }]} />
+              </View>
+              <View style={styles.progressLabels}>
+                <Text style={[styles.progressLabel, { color: theme.textMuted }]}>0%</Text>
+                <Text style={[styles.progressLabel, { color: theme.textMuted }]}>65%</Text>
+                <Text style={[styles.progressLabel, { color: theme.textMuted }]}>75%</Text>
+                <Text style={[styles.progressLabel, { color: theme.textMuted }]}>100%</Text>
+              </View>
+            </View>
+
+            {/* Attendance counts */}
+            <View style={styles.countsRow}>
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: theme.success }]}>{Math.round(attendedWeight)}</Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Attended</Text>
+              </View>
+              <View style={[styles.countDivider, { backgroundColor: theme.border }]} />
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: theme.danger }]}>{Math.round(effectiveTotal - attendedWeight)}</Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Missed</Text>
+              </View>
+              <View style={[styles.countDivider, { backgroundColor: theme.border }]} />
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: theme.textSecondary }]}>{classesRemaining}</Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Left</Text>
+              </View>
             </View>
           </View>
 
-          <View style={styles.simCard}>
-            <Text style={styles.simTitle}>🔮 What if you miss next class?</Text>
-            <Text style={styles.simText}>
-              Attendance would be <Text style={{ fontWeight: '700', color: sim.isSimEligible ? '#10b981' : '#ef4444' }}>{sim.simPercent.toFixed(1)}%</Text>
+          {/* Limit Toggle Card */}
+          <View style={[styles.limitCard, { backgroundColor: theme.card }]}>
+            <Text style={[styles.limitTitle, { color: theme.text }]}>Target Limit</Text>
+            
+            <View style={[styles.toggleRow, { backgroundColor: theme.bgSecondary }]}>
+              <Pressable 
+                style={[styles.toggleBtn, !showLowerLimit && styles.toggleBtnActive, { backgroundColor: !showLowerLimit ? '#22c55e' : 'transparent' }]}
+                onPress={() => setShowLowerLimit(false)}
+              >
+                <Text style={[styles.toggleBtnText, { color: !showLowerLimit ? '#fff' : theme.textMuted }]}>75%</Text>
+                <Text style={[styles.toggleBtnSub, { color: !showLowerLimit ? 'rgba(255,255,255,0.8)' : theme.textMuted }]}>Standard</Text>
+              </Pressable>
+              <Pressable 
+                style={[styles.toggleBtn, showLowerLimit && styles.toggleBtnActive, { backgroundColor: showLowerLimit ? '#f59e0b' : 'transparent' }]}
+                onPress={() => setShowLowerLimit(true)}
+              >
+                <Text style={[styles.toggleBtnText, { color: showLowerLimit ? '#fff' : theme.textMuted }]}>65%</Text>
+                <Text style={[styles.toggleBtnSub, { color: showLowerLimit ? 'rgba(255,255,255,0.8)' : theme.textMuted }]}>Minimum</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.limitStats}>
+              {activeCanMiss > 0 ? (
+                <View style={[styles.limitStatBox, { backgroundColor: showLowerLimit ? '#fef3c7' : '#dcfce7' }]}>
+                  <Text style={[styles.limitStatValue, { color: showLowerLimit ? '#d97706' : '#16a34a' }]}>{activeCanMiss}</Text>
+                  <Text style={[styles.limitStatLabel, { color: showLowerLimit ? '#92400e' : '#166534' }]}>Classes you can skip</Text>
+                </View>
+              ) : activeNeedToAttend > 0 ? (
+                <View style={[styles.limitStatBox, { backgroundColor: '#fee2e2' }]}>
+                  <Text style={[styles.limitStatValue, { color: '#dc2626' }]}>{activeNeedToAttend}</Text>
+                  <Text style={[styles.limitStatLabel, { color: '#991b1b' }]}>Classes you MUST attend</Text>
+                </View>
+              ) : (
+                <View style={[styles.limitStatBox, { backgroundColor: theme.bgSecondary }]}>
+                  <Text style={[styles.limitStatValue, { color: theme.textSecondary }]}>0</Text>
+                  <Text style={[styles.limitStatLabel, { color: theme.textMuted }]}>No buffer remaining</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Comparison */}
+            <View style={styles.comparisonRow}>
+              <View style={styles.comparisonItem}>
+                <Text style={[styles.comparisonLabel, { color: theme.textMuted }]}>For 75%</Text>
+                <Text style={[styles.comparisonValue, { color: canMiss75 > 0 ? '#22c55e' : '#ef4444' }]}>
+                  {canMiss75 > 0 ? `${canMiss75} to skip` : `${needToAttend75} needed`}
+                </Text>
+              </View>
+              <View style={styles.comparisonItem}>
+                <Text style={[styles.comparisonLabel, { color: theme.textMuted }]}>For 65%</Text>
+                <Text style={[styles.comparisonValue, { color: canMiss65 > 0 ? '#f59e0b' : '#ef4444' }]}>
+                  {canMiss65 > 0 ? `${canMiss65} to skip` : `${needToAttend65} needed`}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* What-If Card */}
+          <View style={[styles.simCard, { backgroundColor: sim.isSimEligible ? (isDark ? '#14532d' : '#dcfce7') : (isDark ? '#7f1d1d' : '#fee2e2') }]}>
+            <Text style={[styles.simTitle, { color: sim.isSimEligible ? (isDark ? '#86efac' : '#166534') : (isDark ? '#fca5a5' : '#991b1b') }]}>
+              🔮 If you miss next class
             </Text>
-            <Text style={styles.simText}>
-              {sim.isSimEligible ? '✅ Still eligible' : `❌ Would need ${sim.simNeedToAttendCount} more classes`}
+            <Text style={[styles.simPct, { color: sim.isSimEligible ? (isDark ? '#4ade80' : '#16a34a') : (isDark ? '#f87171' : '#dc2626') }]}>
+              {sim.simPercent.toFixed(1)}%
+            </Text>
+            <Text style={[styles.simStatus, { color: sim.isSimEligible ? (isDark ? '#86efac' : '#166534') : (isDark ? '#fca5a5' : '#991b1b') }]}>
+              {sim.isSimEligible ? '✓ Still above 75%' : `✗ Need ${sim.simNeedToAttendCount} more`}
             </Text>
           </View>
 
-          <Text style={styles.sectionTitle}>Mark Class Attendance</Text>
-          <View style={styles.markButtonsRow}>
-            <Pressable style={[styles.markButton, styles.presentBtn]} onPress={() => handleMarkClass('present')}>
-              <Text style={styles.markEmoji}>✓</Text>
-              <Text style={styles.markText}>Present</Text>
+          {/* Mark Attendance */}
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Mark Attendance</Text>
+          <View style={styles.markRow}>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.success }]} onPress={() => handleMarkClass('present')}>
+              <Text style={styles.markBtnIcon}>✓</Text>
+              <Text style={styles.markBtnText}>Present</Text>
             </Pressable>
-            <Pressable style={[styles.markButton, styles.absentBtn]} onPress={() => handleMarkClass('absent')}>
-              <Text style={styles.markEmoji}>✗</Text>
-              <Text style={styles.markText}>Absent</Text>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.danger }]} onPress={() => handleMarkClass('absent')}>
+              <Text style={styles.markBtnIcon}>✗</Text>
+              <Text style={styles.markBtnText}>Absent</Text>
             </Pressable>
-            <Pressable style={[styles.markButton, styles.cancelledBtn]} onPress={() => handleMarkClass('cancelled')}>
-              <Text style={styles.markEmoji}>−</Text>
-              <Text style={styles.markText}>Cancelled</Text>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.textMuted }]} onPress={() => handleMarkClass('cancelled')}>
+              <Text style={styles.markBtnIcon}>−</Text>
+              <Text style={styles.markBtnText}>Cancel</Text>
             </Pressable>
           </View>
         </>
       )}
 
+      {/* LAB TAB */}
       {activeTab === 'lab' && subject.hasLab && labMetrics && (
         <>
-          <View style={styles.ringCard}>
-            <View style={[styles.percentCircle, { borderColor: labMetrics.isLabEligible ? '#10b98140' : '#ef444440' }]}>
-              <Text style={[styles.percentText, { color: labMetrics.isLabEligible ? '#10b981' : '#ef4444' }]}>
+          <View style={[styles.mainCard, { backgroundColor: theme.card }]}>
+            <View style={styles.labHeader}>
+              <Text style={[styles.labPct, { color: labMetrics.isLabEligible ? theme.success : theme.danger }]}>
                 {labMetrics.labAttended}/{labMetrics.labTotal}
               </Text>
+              <View style={[styles.statusPill, { backgroundColor: labMetrics.isLabEligible ? theme.successBg : theme.dangerBg }]}>
+                <Text style={[styles.statusPillText, { color: labMetrics.isLabEligible ? theme.success : theme.danger }]}>
+                  {labMetrics.isLabEligible ? 'Eligible' : 'At Risk'}
+                </Text>
+              </View>
             </View>
-            <Text style={styles.ringLabel}>Lab Attendance</Text>
-            <Text style={styles.statusLabel}>
-              {labMetrics.isLabEligible ? '✅ Lab eligible' : '❌ Exceeded lab miss limit'}
-            </Text>
-          </View>
 
-          <View style={styles.statsGrid}>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>✓</Text>
-              <Text style={styles.statValue}>{labMetrics.labAttended}</Text>
-              <Text style={styles.statLabel}>Attended</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>✗</Text>
-              <Text style={styles.statValue}>{labMetrics.labMissed}</Text>
-              <Text style={styles.statLabel}>Missed</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>🎯</Text>
-              <Text style={[styles.statValue, { color: labMetrics.labMissesRemaining > 0 ? '#10b981' : '#ef4444' }]}>
-                {labMetrics.labMissesRemaining}
-              </Text>
-              <Text style={styles.statLabel}>Can miss</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statEmoji}>📅</Text>
-              <Text style={styles.statValue}>{labMetrics.labRemaining}</Text>
-              <Text style={styles.statLabel}>Remaining</Text>
+            <View style={styles.countsRow}>
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: theme.success }]}>{labMetrics.labAttended}</Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Attended</Text>
+              </View>
+              <View style={[styles.countDivider, { backgroundColor: theme.border }]} />
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: theme.danger }]}>{labMetrics.labMissed}</Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Missed</Text>
+              </View>
+              <View style={[styles.countDivider, { backgroundColor: theme.border }]} />
+              <View style={styles.countItem}>
+                <Text style={[styles.countValue, { color: labMetrics.labMissesRemaining > 0 ? theme.success : theme.danger }]}>
+                  {labMetrics.labMissesRemaining}
+                </Text>
+                <Text style={[styles.countLabel, { color: theme.textMuted }]}>Can Miss</Text>
+              </View>
             </View>
           </View>
 
           {labSim && (
-            <View style={[styles.simCard, !labSim.isLabSimEligible && { backgroundColor: '#fee2e2' }]}>
-              <Text style={[styles.simTitle, !labSim.isLabSimEligible && { color: '#b91c1c' }]}>🔮 What if you miss next lab?</Text>
-              <Text style={[styles.simText, !labSim.isLabSimEligible && { color: '#991b1b' }]}>
-                Lab misses would be <Text style={{ fontWeight: '700' }}>{labSim.labSimMissed} of {subject.maxLabMisses} allowed</Text>
+            <View style={[styles.simCard, { backgroundColor: labSim.isLabSimEligible ? (isDark ? '#14532d' : '#dcfce7') : (isDark ? '#7f1d1d' : '#fee2e2') }]}>
+              <Text style={[styles.simTitle, { color: labSim.isLabSimEligible ? (isDark ? '#86efac' : '#166534') : (isDark ? '#fca5a5' : '#991b1b') }]}>
+                🔮 If you miss next lab
               </Text>
-              <Text style={[styles.simText, !labSim.isLabSimEligible && { color: '#991b1b' }]}>
-                {labSim.isLabSimEligible 
-                  ? `✅ Still eligible (${labSim.labSimMissesRemaining} more misses allowed)` 
-                  : '❌ Would exceed miss limit!'}
+              <Text style={[styles.simPct, { color: labSim.isLabSimEligible ? (isDark ? '#4ade80' : '#16a34a') : (isDark ? '#f87171' : '#dc2626') }]}>
+                {labSim.labSimMissed} / {subject.maxLabMisses}
+              </Text>
+              <Text style={[styles.simStatus, { color: labSim.isLabSimEligible ? (isDark ? '#86efac' : '#166534') : (isDark ? '#fca5a5' : '#991b1b') }]}>
+                {labSim.isLabSimEligible ? `✓ ${labSim.labSimMissesRemaining} more allowed` : '✗ Would exceed limit!'}
               </Text>
             </View>
           )}
 
-          <Text style={styles.sectionTitle}>Mark Lab Attendance</Text>
-          <View style={styles.markButtonsRow}>
-            <Pressable style={[styles.markButton, styles.presentBtn]} onPress={() => handleMarkLab('present')}>
-              <Text style={styles.markEmoji}>✓</Text>
-              <Text style={styles.markText}>Present</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Mark Lab</Text>
+          <View style={styles.markRow}>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.success }]} onPress={() => handleMarkLab('present')}>
+              <Text style={styles.markBtnIcon}>✓</Text>
+              <Text style={styles.markBtnText}>Present</Text>
             </Pressable>
-            <Pressable style={[styles.markButton, styles.absentBtn]} onPress={() => handleMarkLab('absent')}>
-              <Text style={styles.markEmoji}>✗</Text>
-              <Text style={styles.markText}>Absent</Text>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.danger }]} onPress={() => handleMarkLab('absent')}>
+              <Text style={styles.markBtnIcon}>✗</Text>
+              <Text style={styles.markBtnText}>Absent</Text>
             </Pressable>
-            <Pressable style={[styles.markButton, styles.cancelledBtn]} onPress={() => handleMarkLab('cancelled')}>
-              <Text style={styles.markEmoji}>−</Text>
-              <Text style={styles.markText}>Cancelled</Text>
+            <Pressable style={[styles.markBtn, { backgroundColor: theme.textMuted }]} onPress={() => handleMarkLab('cancelled')}>
+              <Text style={styles.markBtnIcon}>−</Text>
+              <Text style={styles.markBtnText}>Cancel</Text>
             </Pressable>
           </View>
 
-          <View style={styles.labInfoBox}>
-            <Text style={styles.labInfoTitle}>ℹ️ About Labs</Text>
-            <Text style={styles.labInfoText}>• Labs have 13 sessions (no lab in week 1)</Text>
-            <Text style={styles.labInfoText}>• You can miss up to {subject.maxLabMisses} labs</Text>
-            <Text style={styles.labInfoText}>• Lab credits: {subject.labCredits}</Text>
+          <View style={[styles.labInfoCard, { backgroundColor: theme.purpleBg }]}>
+            <Text style={[styles.labInfoTitle, { color: theme.purple }]}>Lab Info</Text>
+            <Text style={[styles.labInfoText, { color: theme.purple }]}>• 13 sessions total (no lab week 1)</Text>
+            <Text style={[styles.labInfoText, { color: theme.purple }]}>• Max {subject.maxLabMisses} misses allowed</Text>
+            <Text style={[styles.labInfoText, { color: theme.purple }]}>• {subject.labCredits} credit hours</Text>
           </View>
         </>
       )}
 
-      <Pressable style={styles.historyButton} onPress={() => navigation.navigate('History', { subjectId })}>
-        <Text style={styles.historyText}>📋 View Full History</Text>
+      {/* Footer Actions */}
+      <Pressable style={[styles.historyBtn, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={() => navigation.navigate('History', { subjectId })}>
+        <Text style={[styles.historyBtnText, { color: theme.primary }]}>📋 View History</Text>
       </Pressable>
 
-      <Pressable style={styles.deleteButton} onPress={handleDelete}>
-        <Text style={styles.deleteText}>🗑️ Delete Subject</Text>
+      <Pressable style={styles.deleteBtn} onPress={() => setDeleteDialogVisible(true)}>
+        <Text style={[styles.deleteBtnText, { color: theme.danger }]}>Delete Subject</Text>
       </Pressable>
 
       <EditModal
@@ -434,6 +531,19 @@ export default function SubjectDetailScreen({ route, navigation }) {
         onClose={() => setEditModalVisible(false)}
         subject={subject}
         onSave={updateSubject}
+        theme={theme}
+      />
+
+      <CustomDialog
+        visible={deleteDialogVisible}
+        title="Delete Subject"
+        message={`Delete "${subject?.name}" and all its records?`}
+        onCancel={() => setDeleteDialogVisible(false)}
+        onConfirm={confirmDelete}
+        cancelText="Cancel"
+        confirmText="Delete"
+        confirmColor="#ef4444"
+        icon="🗑️"
       />
     </ScrollView>
   );
@@ -442,232 +552,315 @@ export default function SubjectDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
   },
   scrollContent: {
     padding: 20,
     paddingTop: 50,
     paddingBottom: 40,
   },
-  backButton: {
-    marginBottom: 16,
-  },
-  backText: {
-    color: '#6366f1',
-    fontSize: 16,
-    fontWeight: '500',
-  },
   errorText: {
-    color: '#ef4444',
     textAlign: 'center',
-    marginTop: 40,
+    marginTop: 100,
+    fontSize: 16,
   },
-  headerRow: {
+  
+  // Header
+  header: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,
   },
-  iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#6366f1',
+  backBtn: {
+    padding: 4,
+  },
+  backText: {
+    fontSize: 28,
+    fontWeight: '300',
+  },
+  editBtn: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  
+  // Subject Header
+  subjectHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
+    marginBottom: 12,
   },
-  iconText: {
+  avatarText: {
     color: '#fff',
+    fontSize: 32,
+    fontWeight: '700',
+  },
+  subjectName: {
     fontSize: 24,
     fontWeight: '700',
+    textAlign: 'center',
   },
-  headerText: {
-    flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  name: {
-    color: '#1e293b',
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  labBadge: {
-    backgroundColor: '#f3e8ff',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  labBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#7c3aed',
-  },
-  subInfo: {
-    color: '#64748b',
-    fontSize: 13,
-    marginTop: 2,
-  },
-  editLink: {
-    color: '#6366f1',
+  subjectMeta: {
     fontSize: 14,
     marginTop: 4,
   },
+  
+  // Tab Bar
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 4,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    marginBottom: 20,
   },
   tab: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
-  },
-  tabActive: {
-    backgroundColor: '#6366f1',
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#64748b',
   },
-  tabTextActive: {
-    color: '#fff',
-  },
-  ringCard: {
-    backgroundColor: '#fff',
+  
+  // Main Card
+  mainCard: {
     borderRadius: 24,
     padding: 24,
-    alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
     elevation: 3,
   },
-  percentCircle: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#f8fafc',
-    alignItems: 'center',
+  pctRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'center',
-    borderWidth: 8,
+    marginBottom: 20,
   },
-  percentText: {
+  bigPct: {
+    fontSize: 72,
+    fontWeight: '800',
+    letterSpacing: -4,
+    lineHeight: 80,
+  },
+  bigPctSymbol: {
+    fontSize: 24,
+    fontWeight: '600',
+    marginTop: 8,
+    marginLeft: 2,
+  },
+  statusPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginLeft: 12,
+    marginTop: 8,
+  },
+  statusPillText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  
+  // Progress
+  progressContainer: {
+    marginBottom: 24,
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    position: 'relative',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  marker: {
+    position: 'absolute',
+    top: -4,
+    width: 2,
+    height: 16,
+    borderRadius: 1,
+    marginLeft: -1,
+  },
+  markerStrong: {
+    width: 3,
+    height: 18,
+    top: -5,
+  },
+  progressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  progressLabel: {
+    fontSize: 10,
+  },
+  
+  // Counts Row
+  countsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  countItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  countValue: {
     fontSize: 28,
     fontWeight: '700',
   },
-  ringLabel: {
-    color: '#64748b',
-    fontSize: 14,
-    marginTop: 12,
-  },
-  statusLabel: {
-    color: '#1e293b',
-    fontSize: 15,
-    fontWeight: '500',
-    marginTop: 8,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 20,
-  },
-  statCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    minWidth: '30%',
-    flex: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  statEmoji: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#1e293b',
-  },
-  statLabel: {
-    fontSize: 11,
-    color: '#94a3b8',
+  countLabel: {
+    fontSize: 12,
     marginTop: 2,
   },
-  simCard: {
-    backgroundColor: '#fef3c7',
+  countDivider: {
+    width: 1,
+    height: 40,
+  },
+  
+  // Limit Card
+  limitCard: {
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 16,
+  },
+  limitTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  toggleRow: {
+    flexDirection: 'row',
     borderRadius: 16,
-    padding: 16,
+    padding: 4,
+    marginBottom: 16,
+  },
+  toggleBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  toggleBtnActive: {},
+  toggleBtnText: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  toggleBtnSub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  limitStats: {
+    marginBottom: 16,
+  },
+  limitStatBox: {
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+  },
+  limitStatValue: {
+    fontSize: 48,
+    fontWeight: '800',
+  },
+  limitStatLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: 4,
+  },
+  comparisonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  comparisonItem: {
+    alignItems: 'center',
+  },
+  comparisonLabel: {
+    fontSize: 11,
+    marginBottom: 2,
+  },
+  comparisonValue: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  
+  // Sim Card
+  simCard: {
+    borderRadius: 20,
+    padding: 20,
     marginBottom: 24,
+    alignItems: 'center',
   },
   simTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
-    color: '#92400e',
     marginBottom: 8,
   },
-  simText: {
-    color: '#78350f',
-    fontSize: 14,
-    marginBottom: 4,
+  simPct: {
+    fontSize: 32,
+    fontWeight: '800',
   },
+  simStatus: {
+    fontSize: 13,
+    marginTop: 4,
+  },
+  
+  // Section
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1e293b',
     marginBottom: 12,
   },
-  markButtonsRow: {
+  
+  // Mark Row
+  markRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 20,
+    marginBottom: 24,
   },
-  markButton: {
+  markBtn: {
     flex: 1,
-    paddingVertical: 16,
+    paddingVertical: 18,
     borderRadius: 16,
     alignItems: 'center',
   },
-  markEmoji: {
-    fontSize: 22,
+  markBtnIcon: {
     color: '#fff',
-    marginBottom: 4,
-  },
-  markText: {
-    color: '#fff',
+    fontSize: 24,
     fontWeight: '600',
-    fontSize: 13,
   },
-  presentBtn: {
-    backgroundColor: '#10b981',
+  markBtnText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
   },
-  absentBtn: {
-    backgroundColor: '#ef4444',
+  
+  // Lab Header
+  labHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    gap: 12,
   },
-  cancelledBtn: {
-    backgroundColor: '#94a3b8',
+  labPct: {
+    fontSize: 48,
+    fontWeight: '800',
   },
-  labInfoBox: {
-    backgroundColor: '#f0f9ff',
+  
+  // Lab Info Card
+  labInfoCard: {
     borderRadius: 16,
     padding: 16,
     marginBottom: 20,
@@ -675,45 +868,41 @@ const styles = StyleSheet.create({
   labInfoTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0369a1',
     marginBottom: 8,
   },
   labInfoText: {
     fontSize: 13,
-    color: '#0c4a6e',
     marginBottom: 4,
   },
-  historyButton: {
-    backgroundColor: '#fff',
-    padding: 16,
+  
+  // Footer
+  historyBtn: {
+    padding: 18,
     borderRadius: 16,
     alignItems: 'center',
-    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    marginBottom: 12,
   },
-  historyText: {
-    color: '#6366f1',
-    fontWeight: '600',
+  historyBtnText: {
     fontSize: 15,
+    fontWeight: '600',
   },
-  deleteButton: {
+  deleteBtn: {
     padding: 16,
     alignItems: 'center',
   },
-  deleteText: {
-    color: '#ef4444',
-    fontWeight: '500',
+  deleteBtnText: {
     fontSize: 14,
+    fontWeight: '500',
   },
+  
+  // Modal
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
   modalScroll: {
     maxHeight: '90%',
-    backgroundColor: '#fff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -724,23 +913,19 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1e293b',
-    marginBottom: 20,
+    marginBottom: 16,
     textAlign: 'center',
   },
   inputLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
-    marginBottom: 8,
+    marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: '#f1f5f9',
     borderRadius: 12,
     padding: 14,
     fontSize: 16,
-    color: '#1e293b',
   },
   row: {
     flexDirection: 'row',
@@ -750,14 +935,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   infoBox: {
-    backgroundColor: '#f0f9ff',
     borderRadius: 12,
     padding: 12,
     marginTop: 12,
   },
   infoText: {
-    color: '#0369a1',
-    fontSize: 14,
+    fontSize: 13,
   },
   switchRow: {
     flexDirection: 'row',
@@ -766,20 +949,16 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
   },
   switchLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1e293b',
   },
   switchSubtext: {
-    fontSize: 12,
-    color: '#64748b',
+    fontSize: 11,
     marginTop: 2,
   },
-  labSection: {
-    backgroundColor: '#faf5ff',
+  labEditSection: {
     borderRadius: 16,
     padding: 16,
     marginTop: 12,
@@ -793,18 +972,15 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#f1f5f9',
     alignItems: 'center',
   },
   cancelButtonText: {
-    color: '#64748b',
     fontWeight: '600',
   },
   confirmButton: {
     flex: 1,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#6366f1',
     alignItems: 'center',
   },
   confirmButtonText: {

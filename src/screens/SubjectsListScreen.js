@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, Switch, ScrollView } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, Switch, ScrollView, TouchableOpacity } from 'react-native';
 import { useSubjects } from '../store/subjectsStore';
+import { useTheme } from '../store/themeStore';
 import { computeSubjectMetrics, computeLabMetrics } from '../logic/attendanceLogic';
 import SubjectCard from '../components/SubjectCard';
 
 export default function SubjectsListScreen({ navigation }) {
   const { subjects, addSubject } = useSubjects();
+  const { theme, isDark } = useTheme();
   const [modalVisible, setModalVisible] = useState(false);
   const [name, setName] = useState('');
   const [creditHours, setCreditHours] = useState('3');
@@ -15,6 +17,51 @@ export default function SubjectsListScreen({ navigation }) {
   const [maxLabMisses, setMaxLabMisses] = useState('3');
 
   const activeSubjects = useMemo(() => subjects.filter(s => !s.archived), [subjects]);
+
+  // Helper to get attendance color based on percentage
+  const getAttendanceColor = (pct) => {
+    if (pct >= 75) return '#22c55e'; // Green - safe
+    if (pct >= 65) return '#f59e0b'; // Yellow - warning
+    return '#ef4444'; // Red - danger
+  };
+
+  // Calculate overall attendance stats
+  const overallStats = useMemo(() => {
+    if (activeSubjects.length === 0) return null;
+    
+    let totalAttended = 0;
+    let totalClasses = 0;
+    let subjectsDanger = 0;  // < 65%
+    let subjectsWarning = 0; // 65-74%
+    let subjectsSafe = 0;    // >= 75%
+    
+    activeSubjects.forEach(subject => {
+      const metrics = computeSubjectMetrics(subject);
+      totalAttended += Math.round(metrics.attendedWeight || 0);
+      totalClasses += Math.round(metrics.effectiveTotal || 0);
+      
+      const pct = metrics.currentPercent || 0;
+      if (pct >= 75) {
+        subjectsSafe++;
+      } else if (pct >= 65) {
+        subjectsWarning++;
+      } else {
+        subjectsDanger++;
+      }
+    });
+    
+    const overallPct = totalClasses > 0 ? Math.round((totalAttended / totalClasses) * 100) : 0;
+    
+    return {
+      overallPct,
+      totalAttended,
+      totalClasses,
+      subjectsDanger,
+      subjectsWarning,
+      subjectsSafe,
+      totalSubjects: activeSubjects.length,
+    };
+  }, [activeSubjects]);
 
   const totalClasses = (parseInt(creditHours, 10) || 3) * 14;
 
@@ -58,11 +105,41 @@ export default function SubjectsListScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <View style={styles.header}>
-        <Text style={styles.greeting}>📚 Attendance</Text>
-        <Text style={styles.title}>Your Subjects</Text>
+        <Text style={[styles.greeting, { color: theme.primary }]}>📚 Attendance Tracker</Text>
+        <Text style={[styles.title, { color: theme.text }]}>Your Subjects</Text>
       </View>
+
+      {/* Overall Stats Card */}
+      {overallStats && (
+        <View style={[styles.statsCard, { backgroundColor: theme.card }]}>
+          <Text style={[styles.bigPct, { color: getAttendanceColor(overallStats.overallPct) }]}>
+            {overallStats.overallPct}%
+          </Text>
+          <View style={styles.statsInfo}>
+            <Text style={[styles.statsTitle, { color: theme.text }]}>{overallStats.totalAttended}/{overallStats.totalClasses}</Text>
+            <Text style={[styles.statsSubtitle, { color: theme.textMuted }]}>classes attended</Text>
+          </View>
+          <View style={styles.statsPills}>
+            {overallStats.subjectsSafe > 0 && (
+              <View style={[styles.pill, { backgroundColor: isDark ? '#14532d' : '#dcfce7' }]}>
+                <Text style={[styles.pillText, { color: isDark ? '#4ade80' : '#16a34a' }]}>{overallStats.subjectsSafe}</Text>
+              </View>
+            )}
+            {overallStats.subjectsWarning > 0 && (
+              <View style={[styles.pill, { backgroundColor: isDark ? '#78350f' : '#fef3c7' }]}>
+                <Text style={[styles.pillText, { color: isDark ? '#fbbf24' : '#d97706' }]}>{overallStats.subjectsWarning}</Text>
+              </View>
+            )}
+            {overallStats.subjectsDanger > 0 && (
+              <View style={[styles.pill, { backgroundColor: isDark ? '#7f1d1d' : '#fee2e2' }]}>
+                <Text style={[styles.pillText, { color: isDark ? '#f87171' : '#dc2626' }]}>{overallStats.subjectsDanger}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      )}
 
       <FlatList
         contentContainerStyle={styles.list}
@@ -72,48 +149,54 @@ export default function SubjectsListScreen({ navigation }) {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyEmoji}>📝</Text>
-            <Text style={styles.emptyText}>No subjects yet</Text>
-            <Text style={styles.emptySubtext}>Add your first subject to get started</Text>
+            <Text style={[styles.emptyText, { color: theme.text }]}>No subjects yet</Text>
+            <Text style={[styles.emptySubtext, { color: theme.textSecondary }]}>Add your first subject to get started</Text>
+            <TouchableOpacity 
+              style={[styles.emptyAddBtn, { backgroundColor: theme.primary }]}
+              onPress={() => setModalVisible(true)}
+            >
+              <Text style={styles.emptyAddBtnText}>+ Add Subject</Text>
+            </TouchableOpacity>
           </View>
         }
       />
 
-      <Pressable style={styles.fab} onPress={() => setModalVisible(true)}>
+      <Pressable style={[styles.fab, { backgroundColor: theme.primary }]} onPress={() => setModalVisible(true)}>
         <Text style={styles.fabText}>+</Text>
       </Pressable>
 
       <Modal visible={modalVisible} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add Subject</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: isDark ? 'rgba(0,0,0,0.8)' : 'rgba(0,0,0,0.5)' }]}>
+          <ScrollView style={[styles.modalScroll, { backgroundColor: theme.card }]} contentContainerStyle={styles.modalContent}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Add Subject</Text>
             
-            <Text style={styles.inputLabel}>Subject Name</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Subject Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
               placeholder="e.g., Data Structures"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={theme.textMuted}
               value={name}
               onChangeText={setName}
             />
             
             <View style={styles.row}>
               <View style={styles.halfInput}>
-                <Text style={styles.inputLabel}>Credit Hours</Text>
+                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Credit Hours</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
                   placeholder="3"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.textMuted}
                   keyboardType="number-pad"
                   value={creditHours}
                   onChangeText={setCreditHours}
                 />
               </View>
               <View style={styles.halfInput}>
-                <Text style={styles.inputLabel}>Required %</Text>
+                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Required %</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
                   placeholder="75"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.textMuted}
                   keyboardType="number-pad"
                   value={minPercent}
                   onChangeText={setMinPercent}
@@ -121,43 +204,43 @@ export default function SubjectsListScreen({ navigation }) {
               </View>
             </View>
 
-            <View style={styles.infoBox}>
-              <Text style={styles.infoText}>📅 Total Classes: {totalClasses} ({creditHours || 3} credits × 14 weeks)</Text>
+            <View style={[styles.infoBox, { backgroundColor: theme.primaryBg }]}>
+              <Text style={[styles.infoText, { color: theme.primary }]}>📅 Total Classes: {totalClasses} ({creditHours || 3} credits × 14 weeks)</Text>
             </View>
 
-            <View style={styles.switchRow}>
+            <View style={[styles.switchRow, { borderTopColor: theme.border }]}>
               <View>
-                <Text style={styles.switchLabel}>Has Lab Component?</Text>
-                <Text style={styles.switchSubtext}>Labs have 13 sessions total</Text>
+                <Text style={[styles.switchLabel, { color: theme.text }]}>Has Lab Component?</Text>
+                <Text style={[styles.switchSubtext, { color: theme.textMuted }]}>Labs have 13 sessions total</Text>
               </View>
               <Switch
                 value={hasLab}
                 onValueChange={setHasLab}
-                trackColor={{ false: '#e2e8f0', true: '#c7d2fe' }}
-                thumbColor={hasLab ? '#6366f1' : '#94a3b8'}
+                trackColor={{ false: theme.bgSecondary, true: theme.primaryLight }}
+                thumbColor={hasLab ? theme.primary : theme.textMuted}
               />
             </View>
 
             {hasLab && (
-              <View style={styles.labSection}>
+              <View style={[styles.labSection, { backgroundColor: theme.purpleBg }]}>
                 <View style={styles.row}>
                   <View style={styles.halfInput}>
-                    <Text style={styles.inputLabel}>Lab Credits</Text>
+                    <Text style={[styles.inputLabel, { color: theme.purple }]}>Lab Credits</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
                       placeholder="1"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={theme.textMuted}
                       keyboardType="number-pad"
                       value={labCredits}
                       onChangeText={setLabCredits}
                     />
                   </View>
                   <View style={styles.halfInput}>
-                    <Text style={styles.inputLabel}>Max Lab Misses</Text>
+                    <Text style={[styles.inputLabel, { color: theme.purple }]}>Max Lab Misses</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
                       placeholder="3"
-                      placeholderTextColor="#94a3b8"
+                      placeholderTextColor={theme.textMuted}
                       keyboardType="number-pad"
                       value={maxLabMisses}
                       onChangeText={setMaxLabMisses}
@@ -168,10 +251,10 @@ export default function SubjectsListScreen({ navigation }) {
             )}
 
             <View style={styles.modalButtons}>
-              <Pressable style={styles.cancelButton} onPress={() => setModalVisible(false)}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Pressable style={[styles.cancelButton, { backgroundColor: theme.bgSecondary }]} onPress={() => setModalVisible(false)}>
+                <Text style={[styles.cancelButtonText, { color: theme.textSecondary }]}>Cancel</Text>
               </Pressable>
-              <Pressable style={styles.confirmButton} onPress={handleAdd}>
+              <Pressable style={[styles.confirmButton, { backgroundColor: theme.primary }]} onPress={handleAdd}>
                 <Text style={styles.confirmButtonText}>Add Subject</Text>
               </Pressable>
             </View>
@@ -190,21 +273,75 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingTop: 60,
-    paddingBottom: 20,
+    paddingBottom: 16,
   },
   greeting: {
     fontSize: 14,
-    color: '#64748b',
+    color: '#6366f1',
+    fontWeight: '600',
     marginBottom: 4,
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#1e293b',
+  },
+  // Stats Card
+  statsCard: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 12,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  bigPct: {
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -1,
+  },
+  statsInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  statsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
+  statsSubtitle: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 1,
+  },
+  statsPills: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  pill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  pillText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   list: {
     padding: 20,
-    paddingTop: 0,
+    paddingTop: 12,
     paddingBottom: 100,
   },
   emptyContainer: {
@@ -224,6 +361,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#64748b',
     marginTop: 4,
+  },
+  emptyAddBtn: {
+    marginTop: 24,
+    backgroundColor: '#6366f1',
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
+  emptyAddBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',

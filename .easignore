@@ -1,0 +1,7 @@
+node_modules/
+.expo/
+.git/
+android/app/build/
+*.apk
+*.log
+.venv/

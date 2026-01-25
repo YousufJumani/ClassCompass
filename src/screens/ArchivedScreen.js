@@ -1,38 +1,39 @@
-import React from 'react';
-import { StyleSheet, Text, View, Pressable, FlatList, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, View, Pressable, FlatList } from 'react-native';
 import { useSubjects } from '../store/subjectsStore';
 import { useTheme } from '../store/themeStore';
+import CustomDialog from '../components/CustomDialog';
 
 export default function ArchivedScreen({ navigation }) {
   const { theme } = useTheme();
   const { subjects, unarchiveSubject, deleteSubjectPermanently } = useSubjects();
   
   const archivedSubjects = subjects.filter(s => s.archived);
+  
+  // Dialog states
+  const [restoreDialog, setRestoreDialog] = useState({ visible: false, subject: null });
+  const [deleteDialog, setDeleteDialog] = useState({ visible: false, subject: null });
 
   const handleRestore = (subject) => {
-    Alert.alert(
-      'Restore Subject',
-      `Restore "${subject.name}" to active subjects?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Restore', onPress: () => unarchiveSubject(subject.id) },
-      ]
-    );
+    setRestoreDialog({ visible: true, subject });
+  };
+
+  const confirmRestore = () => {
+    if (restoreDialog.subject) {
+      unarchiveSubject(restoreDialog.subject.id);
+    }
+    setRestoreDialog({ visible: false, subject: null });
   };
 
   const handleDelete = (subject) => {
-    Alert.alert(
-      'Delete Permanently',
-      `This will permanently delete "${subject.name}" and all its data. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Delete Forever', 
-          style: 'destructive',
-          onPress: () => deleteSubjectPermanently(subject.id)
-        },
-      ]
-    );
+    setDeleteDialog({ visible: true, subject });
+  };
+
+  const confirmDelete = () => {
+    if (deleteDialog.subject) {
+      deleteSubjectPermanently(deleteDialog.subject.id);
+    }
+    setDeleteDialog({ visible: false, subject: null });
   };
 
   const renderItem = ({ item }) => (
@@ -93,6 +94,30 @@ export default function ArchivedScreen({ navigation }) {
           contentContainerStyle={styles.list}
         />
       )}
+
+      {/* Restore Dialog */}
+      <CustomDialog
+        visible={restoreDialog.visible}
+        title="Restore Subject"
+        message={`Restore "${restoreDialog.subject?.name}" to active subjects?`}
+        onCancel={() => setRestoreDialog({ visible: false, subject: null })}
+        onConfirm={confirmRestore}
+        confirmText="Restore"
+        confirmColor="#22c55e"
+        icon="↩️"
+      />
+
+      {/* Delete Dialog */}
+      <CustomDialog
+        visible={deleteDialog.visible}
+        title="Delete Permanently"
+        message={`This will permanently delete "${deleteDialog.subject?.name}" and all its data. This cannot be undone.`}
+        onCancel={() => setDeleteDialog({ visible: false, subject: null })}
+        onConfirm={confirmDelete}
+        confirmText="Delete Forever"
+        confirmColor="#ef4444"
+        icon="🗑️"
+      />
     </View>
   );
 }

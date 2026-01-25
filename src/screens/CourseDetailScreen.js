@@ -1,0 +1,734 @@
+/**
+ * Course Detail Screen
+ * Enter marks and view grade survival analysis
+ */
+
+import React, { useState, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+} from 'react-native';
+import { useGrades } from '../store/gradeStore';
+import { 
+  calculateCourseScore, 
+  calculateGradeSurvival,
+  classifyCourseRisk,
+  formatGPA,
+  getGradeColor,
+  GRADE_SCALE,
+} from '../logic/gradeLogic';
+import CustomDialog from '../components/CustomDialog';
+
+export default function CourseDetailScreen({ route, navigation }) {
+  const { semesterId, courseId } = route.params;
+  const { getCourse, updateCourseMarks } = useGrades();
+  
+  const course = getCourse(semesterId, courseId);
+  const [activeTab, setActiveTab] = useState('marks');
+  
+  // Dialog states
+  const [savedDialog, setSavedDialog] = useState(false);
+  
+  // Local state for marks input
+  const [marks, setMarks] = useState({
+    midMarks: course?.midMarks?.toString() || '',
+    quizMarks: course?.quizMarks?.toString() || '',
+    assignmentMarks: course?.assignmentMarks?.toString() || '',
+    finalMarks: course?.finalMarks?.toString() || '',
+    presentationMarks: course?.presentationMarks?.toString() || '',
+    projectMarks: course?.projectMarks?.toString() || '',
+    labFinalMarks: course?.labFinalMarks?.toString() || '',
+    labSubmissionMarks: course?.labSubmissionMarks?.toString() || '',
+    labAssignmentMarks: course?.labAssignmentMarks?.toString() || '',
+    labAttendanceMarks: course?.labAttendanceMarks?.toString() || '',
+  });
+  
+  // Calculate score with current marks
+  const currentScore = useMemo(() => {
+    if (!course) return null;
+    
+    // Create course object with entered marks AND entered flags
+    // The calculation function uses *Entered flags to determine what counts
+    const courseWithMarks = {
+      ...course,
+      // Theory marks
+      midMarks: marks.midMarks ? parseFloat(marks.midMarks) : 0,
+      midEntered: marks.midMarks !== '' && marks.midMarks !== null,
+      quizMarks: marks.quizMarks ? parseFloat(marks.quizMarks) : 0,
+      quizEntered: marks.quizMarks !== '' && marks.quizMarks !== null,
+      assignmentMarks: marks.assignmentMarks ? parseFloat(marks.assignmentMarks) : 0,
+      assignmentEntered: marks.assignmentMarks !== '' && marks.assignmentMarks !== null,
+      finalMarks: marks.finalMarks ? parseFloat(marks.finalMarks) : 0,
+      finalEntered: marks.finalMarks !== '' && marks.finalMarks !== null,
+      presentationMarks: marks.presentationMarks ? parseFloat(marks.presentationMarks) : 0,
+      presentationEntered: marks.presentationMarks !== '' && marks.presentationMarks !== null,
+      projectMarks: marks.projectMarks ? parseFloat(marks.projectMarks) : 0,
+      projectEntered: marks.projectMarks !== '' && marks.projectMarks !== null,
+      // Lab marks
+      labFinalMarks: marks.labFinalMarks ? parseFloat(marks.labFinalMarks) : 0,
+      labFinalEntered: marks.labFinalMarks !== '' && marks.labFinalMarks !== null,
+      labSubmissionMarks: marks.labSubmissionMarks ? parseFloat(marks.labSubmissionMarks) : 0,
+      labSubmissionEntered: marks.labSubmissionMarks !== '' && marks.labSubmissionMarks !== null,
+      labAssignmentMarks: marks.labAssignmentMarks ? parseFloat(marks.labAssignmentMarks) : 0,
+      labAssignmentEntered: marks.labAssignmentMarks !== '' && marks.labAssignmentMarks !== null,
+      labAttendanceMarks: marks.labAttendanceMarks ? parseFloat(marks.labAttendanceMarks) : 0,
+      labAttendanceEntered: marks.labAttendanceMarks !== '' && marks.labAttendanceMarks !== null,
+    };
+    
+    return calculateCourseScore(courseWithMarks);
+  }, [course, marks]);
+  
+  // Calculate survival info
+  const survival = useMemo(() => {
+    if (!course) return null;
+    
+    const courseWithMarks = {
+      ...course,
+      // Theory
+      midMarks: marks.midMarks ? parseFloat(marks.midMarks) : 0,
+      midEntered: marks.midMarks !== '' && marks.midMarks !== null,
+      quizMarks: marks.quizMarks ? parseFloat(marks.quizMarks) : 0,
+      quizEntered: marks.quizMarks !== '' && marks.quizMarks !== null,
+      assignmentMarks: marks.assignmentMarks ? parseFloat(marks.assignmentMarks) : 0,
+      assignmentEntered: marks.assignmentMarks !== '' && marks.assignmentMarks !== null,
+      finalMarks: marks.finalMarks ? parseFloat(marks.finalMarks) : null,
+      finalEntered: marks.finalMarks !== '' && marks.finalMarks !== null,
+      presentationMarks: marks.presentationMarks ? parseFloat(marks.presentationMarks) : 0,
+      presentationEntered: marks.presentationMarks !== '' && marks.presentationMarks !== null,
+      projectMarks: marks.projectMarks ? parseFloat(marks.projectMarks) : 0,
+      projectEntered: marks.projectMarks !== '' && marks.projectMarks !== null,
+      // Lab
+      labFinalMarks: marks.labFinalMarks ? parseFloat(marks.labFinalMarks) : null,
+      labFinalEntered: marks.labFinalMarks !== '' && marks.labFinalMarks !== null,
+      labSubmissionMarks: marks.labSubmissionMarks ? parseFloat(marks.labSubmissionMarks) : 0,
+      labSubmissionEntered: marks.labSubmissionMarks !== '' && marks.labSubmissionMarks !== null,
+      labAssignmentMarks: marks.labAssignmentMarks ? parseFloat(marks.labAssignmentMarks) : 0,
+      labAssignmentEntered: marks.labAssignmentMarks !== '' && marks.labAssignmentMarks !== null,
+      labAttendanceMarks: marks.labAttendanceMarks ? parseFloat(marks.labAttendanceMarks) : 0,
+      labAttendanceEntered: marks.labAttendanceMarks !== '' && marks.labAttendanceMarks !== null,
+    };
+    
+    return calculateGradeSurvival(courseWithMarks);
+  }, [course, marks]);
+  
+  // Risk classification
+  const risk = useMemo(() => {
+    if (!course) return null;
+    return classifyCourseRisk({
+      ...course,
+      midMarks: marks.midMarks ? parseFloat(marks.midMarks) : 0,
+      midEntered: marks.midMarks !== '' && marks.midMarks !== null,
+      quizMarks: marks.quizMarks ? parseFloat(marks.quizMarks) : 0,
+      quizEntered: marks.quizMarks !== '' && marks.quizMarks !== null,
+      assignmentMarks: marks.assignmentMarks ? parseFloat(marks.assignmentMarks) : 0,
+      assignmentEntered: marks.assignmentMarks !== '' && marks.assignmentMarks !== null,
+      finalMarks: marks.finalMarks ? parseFloat(marks.finalMarks) : null,
+      finalEntered: marks.finalMarks !== '' && marks.finalMarks !== null,
+      presentationMarks: marks.presentationMarks ? parseFloat(marks.presentationMarks) : 0,
+      presentationEntered: marks.presentationMarks !== '' && marks.presentationMarks !== null,
+      projectMarks: marks.projectMarks ? parseFloat(marks.projectMarks) : 0,
+      projectEntered: marks.projectMarks !== '' && marks.projectMarks !== null,
+    });
+  }, [course, marks]);
+
+  const handleSaveMarks = () => {
+    const marksToSave = {};
+    
+    Object.keys(marks).forEach(key => {
+      if (marks[key] !== '') {
+        marksToSave[key] = parseFloat(marks[key]) || 0;
+      }
+    });
+    
+    updateCourseMarks(semesterId, courseId, marksToSave);
+    setSavedDialog(true);
+  };
+
+  const handleMarkChange = (key, value) => {
+    // Allow empty string or valid numbers
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      setMarks(prev => ({ ...prev, [key]: value }));
+    }
+  };
+
+  if (!course) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Course not found</Text>
+      </View>
+    );
+  }
+
+  const theoryMarksComponents = [
+    { key: 'midMarks', label: 'Mid Exam', total: course.midTotal },
+    { key: 'quizMarks', label: 'Quizzes', total: course.quizTotal },
+    { key: 'assignmentMarks', label: 'Assignments', total: course.assignmentTotal },
+    { key: 'finalMarks', label: 'Final Exam', total: course.finalTotal },
+  ];
+  
+  if (course.presentationTotal > 0) {
+    theoryMarksComponents.push({ key: 'presentationMarks', label: 'Presentation', total: course.presentationTotal });
+  }
+  if (course.projectTotal > 0) {
+    theoryMarksComponents.push({ key: 'projectMarks', label: 'Project', total: course.projectTotal });
+  }
+  
+  const labMarksComponents = course.hasLab ? [
+    { key: 'labFinalMarks', label: 'Lab Final', total: course.labFinalTotal },
+    { key: 'labSubmissionMarks', label: 'Lab Submissions', total: course.labSubmissionTotal },
+    { key: 'labAssignmentMarks', label: 'Lab Assignments', total: course.labAssignmentTotal },
+    { key: 'labAttendanceMarks', label: 'Lab Attendance', total: course.labAttendanceTotal },
+  ] : [];
+
+  return (
+    <View style={styles.container}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+        {/* Course Header */}
+        <View style={styles.header}>
+          {course.courseCode && (
+            <Text style={styles.courseCode}>{course.courseCode}</Text>
+          )}
+          <Text style={styles.courseName}>{course.name}</Text>
+          <Text style={styles.courseMeta}>
+            {course.creditHours} Credit Hours {course.hasLab && '• With Lab'}
+          </Text>
+        </View>
+
+        {/* Grade Overview */}
+        <View style={[styles.gradeCard, { backgroundColor: getGradeColor(currentScore?.grade || 'F') + '15' }]}>
+          <View style={styles.gradeMain}>
+            <Text style={[styles.gradeText, { color: getGradeColor(currentScore?.grade || 'F') }]}>
+              {currentScore?.grade || 'F'}
+            </Text>
+            <View style={styles.gradeDetails}>
+              <Text style={styles.percentText}>{currentScore?.percentage?.toFixed(1) || 0}%</Text>
+              <Text style={styles.marksText}>
+                {currentScore?.totalObtained?.toFixed(1) || 0} / {currentScore?.totalMax || 0} marks
+              </Text>
+              {currentScore?.remainingMarks > 0 && (
+                <Text style={styles.remainingText}>
+                  ({currentScore.enteredPercentage?.toFixed(0)}% on entered • {currentScore.remainingMarks} marks left)
+                </Text>
+              )}
+            </View>
+          </View>
+          
+          {/* Max Possible Grade - only show if not complete */}
+          {currentScore?.remainingMarks > 0 && currentScore?.maxPossibleGrade && (
+            <View style={styles.maxPossibleRow}>
+              <Text style={styles.maxPossibleLabel}>Max possible:</Text>
+              <Text style={[styles.maxPossibleGrade, { color: getGradeColor(currentScore.maxPossibleGrade) }]}>
+                {currentScore.maxPossibleGrade} ({currentScore.maxPossiblePercentage?.toFixed(0)}%)
+              </Text>
+            </View>
+          )}
+          
+          <View style={[styles.riskBanner, { backgroundColor: risk?.color + '20' }]}>
+            <Text style={styles.riskEmoji}>{risk?.emoji}</Text>
+            <Text style={[styles.riskText, { color: risk?.color }]}>{risk?.reason}</Text>
+          </View>
+        </View>
+
+        {/* Tabs */}
+        <View style={styles.tabs}>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'marks' && styles.tabActive]}
+            onPress={() => setActiveTab('marks')}
+          >
+            <Text style={[styles.tabText, activeTab === 'marks' && styles.tabTextActive]}>
+              Enter Marks
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'survival' && styles.tabActive]}
+            onPress={() => setActiveTab('survival')}
+          >
+            <Text style={[styles.tabText, activeTab === 'survival' && styles.tabTextActive]}>
+              Grade Survival
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Marks Entry Tab */}
+        {activeTab === 'marks' && (
+          <View style={styles.marksSection}>
+            <Text style={styles.sectionTitle}>Theory (100 marks)</Text>
+            {theoryMarksComponents.map((component) => (
+              <View key={component.key} style={styles.markRow}>
+                <View style={styles.markInfo}>
+                  <Text style={styles.markLabel}>{component.label}</Text>
+                  <Text style={styles.markTotal}>out of {component.total}</Text>
+                </View>
+                <TextInput
+                  style={styles.markInput}
+                  value={marks[component.key]}
+                  onChangeText={(value) => handleMarkChange(component.key, value)}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor="#9ca3af"
+                />
+              </View>
+            ))}
+            
+            {course.hasLab && (
+              <>
+                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Lab (50 marks)</Text>
+                {labMarksComponents.map((component) => (
+                  <View key={component.key} style={styles.markRow}>
+                    <View style={styles.markInfo}>
+                      <Text style={styles.markLabel}>{component.label}</Text>
+                      <Text style={styles.markTotal}>out of {component.total}</Text>
+                    </View>
+                    <TextInput
+                      style={styles.markInput}
+                      value={marks[component.key]}
+                      onChangeText={(value) => handleMarkChange(component.key, value)}
+                      keyboardType="decimal-pad"
+                      placeholder="0"
+                      placeholderTextColor="#9ca3af"
+                    />
+                  </View>
+                ))}
+              </>
+            )}
+            
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSaveMarks}>
+              <Text style={styles.saveBtnText}>Save Marks</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Grade Survival Tab */}
+        {activeTab === 'survival' && survival && (
+          <View style={styles.survivalSection}>
+            <View style={styles.survivalHeader}>
+              <Text style={styles.survivalTitle}>What you need to achieve each grade</Text>
+              <Text style={styles.survivalSubtitle}>
+                {survival.marksAvailable} marks remaining ({survival.remainingComponents?.length || 0} components)
+              </Text>
+            </View>
+            
+            {/* Show remaining components */}
+            {survival.remainingComponents?.length > 0 && (
+              <View style={styles.remainingCard}>
+                <Text style={styles.remainingTitle}>📝 Not yet entered:</Text>
+                {survival.remainingComponents.map((comp, idx) => (
+                  <Text key={idx} style={styles.remainingItem}>
+                    • {comp.name}: {comp.total} marks
+                  </Text>
+                ))}
+              </View>
+            )}
+            
+            {['A', 'A-', 'B+', 'B', 'C', 'Pass'].map((targetGrade) => {
+              const target = survival.targets[targetGrade];
+              if (!target) return null;
+              
+              const statusColors = {
+                guaranteed: '#10b981',
+                possible: '#22c55e',
+                difficult: '#f59e0b',
+                critical: '#ef4444',
+                impossible: '#7f1d1d',
+              };
+              
+              const statusLabels = {
+                guaranteed: '✓ Guaranteed',
+                possible: 'Achievable',
+                difficult: 'Difficult',
+                critical: 'Critical',
+                impossible: '✗ Impossible',
+              };
+              
+              return (
+                <View key={targetGrade} style={styles.survivalRow}>
+                  <View style={styles.survivalGrade}>
+                    <Text style={[styles.survivalGradeText, { color: getGradeColor(targetGrade === 'Pass' ? 'D' : targetGrade) }]}>
+                      {targetGrade}
+                    </Text>
+                    <Text style={styles.survivalMinPercent}>
+                      ≥{target.minPercent}%
+                    </Text>
+                  </View>
+                  
+                  <View style={styles.survivalInfo}>
+                    {target.status === 'guaranteed' ? (
+                      <Text style={[styles.survivalNeeded, { color: statusColors.guaranteed }]}>
+                        Already achieved!
+                      </Text>
+                    ) : target.status === 'impossible' ? (
+                      <Text style={[styles.survivalNeeded, { color: statusColors.impossible }]}>
+                        Not possible
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.survivalNeeded}>
+                          Need <Text style={styles.survivalBold}>{target.marksNeeded.toFixed(0)}</Text> / {target.marksAvailable}
+                        </Text>
+                        <Text style={styles.survivalPercent}>
+                          ({target.percentageOfRemaining.toFixed(0)}% of remaining)
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                  
+                  <View style={[styles.survivalStatus, { backgroundColor: statusColors[target.status] + '20' }]}>
+                    <Text style={[styles.survivalStatusText, { color: statusColors[target.status] }]}>
+                      {statusLabels[target.status]}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+            
+            {/* Breakdown */}
+            <View style={styles.breakdownCard}>
+              <Text style={styles.breakdownTitle}>Current Breakdown</Text>
+              <View style={styles.breakdownRow}>
+                <Text style={styles.breakdownLabel}>Sessionals</Text>
+                <Text style={styles.breakdownValue}>
+                  {currentScore?.sessionalObtained?.toFixed(1)} / {currentScore?.sessionalTotal}
+                </Text>
+              </View>
+              <View style={styles.breakdownRow}>
+                <Text style={styles.breakdownLabel}>Final Exam</Text>
+                <Text style={styles.breakdownValue}>
+                  {currentScore?.finalObtained?.toFixed(1) || '—'} / {currentScore?.finalTotal}
+                </Text>
+              </View>
+              {course.hasLab && (
+                <View style={styles.breakdownRow}>
+                  <Text style={styles.breakdownLabel}>Lab Total</Text>
+                  <Text style={styles.breakdownValue}>
+                    {currentScore?.labObtained?.toFixed(1)} / {currentScore?.labMax}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Saved Dialog */}
+      <CustomDialog
+        visible={savedDialog}
+        title="Saved"
+        message="Marks have been saved successfully"
+        onCancel={() => setSavedDialog(false)}
+        onConfirm={() => setSavedDialog(false)}
+        confirmText="OK"
+        confirmColor="#22c55e"
+        showCancel={false}
+        icon="✅"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#ef4444',
+    textAlign: 'center',
+    marginTop: 24,
+  },
+  
+  // Header
+  header: {
+    marginBottom: 16,
+  },
+  courseCode: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6366f1',
+    marginBottom: 4,
+  },
+  courseName: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  courseMeta: {
+    fontSize: 14,
+    color: '#64748b',
+  },
+  
+  // Grade Card
+  gradeCard: {
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+  },
+  gradeMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  gradeText: {
+    fontSize: 56,
+    fontWeight: '800',
+  },
+  gradeDetails: {
+    marginLeft: 16,
+  },
+  percentText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  marksText: {
+    fontSize: 14,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  remainingText: {
+    fontSize: 12,
+    color: '#94a3b8',
+    marginTop: 4,
+  },
+  maxPossibleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    marginTop: 8,
+    gap: 6,
+  },
+  maxPossibleLabel: {
+    fontSize: 13,
+    color: '#64748b',
+  },
+  maxPossibleGrade: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  riskBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 10,
+    gap: 8,
+  },
+  riskEmoji: {
+    fontSize: 16,
+  },
+  riskText: {
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+  },
+  
+  // Tabs
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: '#e2e8f0',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 20,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  tabActive: {
+    backgroundColor: '#fff',
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  tabTextActive: {
+    color: '#1e293b',
+  },
+  
+  // Marks Section
+  marksSection: {},
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1e293b',
+    marginBottom: 12,
+  },
+  markRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  markInfo: {
+    flex: 1,
+  },
+  markLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
+  markTotal: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  markInput: {
+    backgroundColor: '#f1f5f9',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1e293b',
+    minWidth: 80,
+    textAlign: 'center',
+  },
+  saveBtn: {
+    backgroundColor: '#4f46e5',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  saveBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  
+  // Survival Section
+  survivalSection: {},
+  survivalHeader: {
+    marginBottom: 16,
+  },
+  survivalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  survivalSubtitle: {
+    fontSize: 14,
+    color: '#64748b',
+    marginTop: 4,
+  },
+  remainingCard: {
+    backgroundColor: '#fef3c7',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  remainingTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#92400e',
+    marginBottom: 6,
+  },
+  remainingItem: {
+    fontSize: 12,
+    color: '#78350f',
+    marginLeft: 4,
+    lineHeight: 18,
+  },
+  survivalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  survivalGrade: {
+    width: 60,
+    alignItems: 'center',
+  },
+  survivalGradeText: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  survivalMinPercent: {
+    fontSize: 11,
+    color: '#64748b',
+  },
+  survivalInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  survivalNeeded: {
+    fontSize: 14,
+    color: '#1e293b',
+  },
+  survivalBold: {
+    fontWeight: '700',
+  },
+  survivalPercent: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  survivalStatus: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  survivalStatusText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  
+  // Breakdown Card
+  breakdownCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  breakdownTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#64748b',
+    marginBottom: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  breakdownRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  breakdownLabel: {
+    fontSize: 14,
+    color: '#64748b',
+  },
+  breakdownValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
+});
