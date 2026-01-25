@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View, Pressable } from 'react-native';
 import { useSubjects } from '../store/subjectsStore';
+import { useTheme } from '../store/themeStore';
 import { computeSubjectMetrics } from '../logic/attendanceLogic';
 
 export default function HistoryScreen({ route, navigation }) {
   const { subjectId } = route.params;
   const { subjects, updateSubject } = useSubjects();
+  const { theme, isDark } = useTheme();
   const subject = subjects.find(s => s.id === subjectId);
   const [activeTab, setActiveTab] = useState('class');
 
@@ -59,8 +61,8 @@ export default function HistoryScreen({ route, navigation }) {
 
   if (!subject) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Subject not found.</Text>
+      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+        <Text style={[styles.errorText, { color: theme.danger }]}>Subject not found.</Text>
       </View>
     );
   }
@@ -69,53 +71,53 @@ export default function HistoryScreen({ route, navigation }) {
     const date = item.date ? new Date(item.date) : null;
     const label = date ? date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Unknown';
     
-    let statusColor = '#10b981';
-    let statusBg = '#d1fae5';
+    let statusColor = theme.success;
+    let statusBg = isDark ? '#0a2818' : '#d1fae5';
     let statusIcon = '✓';
     
     if (item.status === 'absent') {
-      statusColor = '#ef4444';
-      statusBg = '#fee2e2';
+      statusColor = theme.danger;
+      statusBg = isDark ? '#2a0a0d' : '#fee2e2';
       statusIcon = '✗';
     } else if (item.status === 'cancelled') {
-      statusColor = '#94a3b8';
-      statusBg = '#f1f5f9';
+      statusColor = theme.textMuted;
+      statusBg = isDark ? '#1a1a1a' : '#f1f5f9';
       statusIcon = '−';
     }
 
     return (
-      <View style={styles.row}>
+      <View style={[styles.row, { backgroundColor: theme.card }]}>
         <View style={styles.timeline}>
           <View style={[styles.dot, { backgroundColor: statusColor }]} />
-          {index < classSessionsWithPercent.length - 1 && <View style={styles.line} />}
+          {index < classSessionsWithPercent.length - 1 && <View style={[styles.line, { backgroundColor: theme.border }]} />}
         </View>
         <View style={styles.rowContent}>
           <View style={styles.rowHeader}>
-            <Text style={styles.date}>{label}</Text>
+            <Text style={[styles.date, { color: theme.text }]}>{label}</Text>
             <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
               <Text style={[styles.statusIcon, { color: statusColor }]}>{statusIcon}</Text>
               <Text style={[styles.statusText, { color: statusColor }]}>{item.status}</Text>
             </View>
           </View>
-          <Text style={styles.percentText}>Attendance after: {item.percentAfter.toFixed(1)}%</Text>
+          <Text style={[styles.percentText, { color: theme.textSecondary }]}>Attendance after: {item.percentAfter.toFixed(1)}%</Text>
           <View style={styles.actionRow}>
             <Pressable 
-              style={[styles.actionButton, item.status === 'present' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'present' && { backgroundColor: theme.successBg, borderColor: theme.success }]}
               onPress={() => handleChangeClassStatus(item.id, 'present')}
             >
-              <Text style={styles.actionText}>Present</Text>
+              <Text style={[styles.actionText, { color: item.status === 'present' ? theme.success : theme.textMuted }]}>Present</Text>
             </Pressable>
             <Pressable 
-              style={[styles.actionButton, item.status === 'absent' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'absent' && { backgroundColor: theme.dangerBg, borderColor: theme.danger }]}
               onPress={() => handleChangeClassStatus(item.id, 'absent')}
             >
-              <Text style={styles.actionText}>Absent</Text>
+              <Text style={[styles.actionText, { color: item.status === 'absent' ? theme.danger : theme.textMuted }]}>Absent</Text>
             </Pressable>
             <Pressable 
-              style={[styles.actionButton, item.status === 'cancelled' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'cancelled' && { backgroundColor: theme.bgSecondary, borderColor: theme.textMuted }]}
               onPress={() => handleChangeClassStatus(item.id, 'cancelled')}
             >
-              <Text style={styles.actionText}>Cancelled</Text>
+              <Text style={[styles.actionText, { color: item.status === 'cancelled' ? theme.textSecondary : theme.textMuted }]}>Cancelled</Text>
             </Pressable>
           </View>
         </View>
@@ -127,56 +129,56 @@ export default function HistoryScreen({ route, navigation }) {
     const date = item.date ? new Date(item.date) : null;
     const label = date ? date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Unknown';
     
-    let statusColor = '#10b981';
-    let statusBg = '#d1fae5';
+    let statusColor = theme.success;
+    let statusBg = isDark ? '#0a2a1f' : '#d1fae5';
     let statusIcon = '✓';
     
     if (item.status === 'absent') {
-      statusColor = '#ef4444';
-      statusBg = '#fee2e2';
+      statusColor = theme.danger;
+      statusBg = isDark ? '#2a0a0d' : '#fee2e2';
       statusIcon = '✗';
     } else if (item.status === 'cancelled') {
-      statusColor = '#94a3b8';
-      statusBg = '#f1f5f9';
+      statusColor = theme.textMuted;
+      statusBg = isDark ? '#1a1a1a' : '#f1f5f9';
       statusIcon = '−';
     }
 
     return (
-      <View style={styles.row}>
+      <View style={[styles.row, { backgroundColor: theme.card }]}>
         <View style={styles.timeline}>
           <View style={[styles.dot, { backgroundColor: statusColor }]} />
-          {index < labSessions.length - 1 && <View style={styles.line} />}
+          {index < labSessions.length - 1 && <View style={[styles.line, { backgroundColor: theme.border }]} />}
         </View>
         <View style={[styles.rowContent, { borderLeftWidth: 3, borderLeftColor: '#7c3aed' }]}>
           <View style={styles.rowHeader}>
             <View>
               <Text style={styles.labBadgeSmall}>🔬 LAB</Text>
-              <Text style={styles.date}>{label}</Text>
+              <Text style={[styles.date, { color: theme.text }]}>{label}</Text>
             </View>
             <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
               <Text style={[styles.statusIcon, { color: statusColor }]}>{statusIcon}</Text>
               <Text style={[styles.statusText, { color: statusColor }]}>{item.status}</Text>
             </View>
           </View>
-          <Text style={styles.percentText}>Labs attended: {item.labCountAfter}</Text>
+          <Text style={[styles.percentText, { color: theme.textSecondary }]}>Labs attended: {item.labCountAfter}</Text>
           <View style={styles.actionRow}>
             <Pressable 
-              style={[styles.actionButton, item.status === 'present' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'present' && { backgroundColor: theme.successBg, borderColor: theme.success }]}
               onPress={() => handleChangeLabStatus(item.id, 'present')}
             >
-              <Text style={styles.actionText}>Present</Text>
+              <Text style={[styles.actionText, { color: item.status === 'present' ? theme.success : theme.textMuted }]}>Present</Text>
             </Pressable>
             <Pressable 
-              style={[styles.actionButton, item.status === 'absent' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'absent' && { backgroundColor: theme.dangerBg, borderColor: theme.danger }]}
               onPress={() => handleChangeLabStatus(item.id, 'absent')}
             >
-              <Text style={styles.actionText}>Absent</Text>
+              <Text style={[styles.actionText, { color: item.status === 'absent' ? theme.danger : theme.textMuted }]}>Absent</Text>
             </Pressable>
             <Pressable 
-              style={[styles.actionButton, item.status === 'cancelled' && styles.actionActive]}
+              style={[styles.actionButton, { borderColor: theme.border }, item.status === 'cancelled' && { backgroundColor: theme.bgSecondary, borderColor: theme.textMuted }]}
               onPress={() => handleChangeLabStatus(item.id, 'cancelled')}
             >
-              <Text style={styles.actionText}>Cancelled</Text>
+              <Text style={[styles.actionText, { color: item.status === 'cancelled' ? theme.textSecondary : theme.textMuted }]}>Cancelled</Text>
             </Pressable>
           </View>
         </View>
@@ -185,38 +187,38 @@ export default function HistoryScreen({ route, navigation }) {
   };
 
   const EmptyState = ({ isLab }) => (
-    <View style={styles.emptyContainer}>
+    <View style={[styles.emptyContainer, { backgroundColor: theme.card }]}>
       <Text style={styles.emptyEmoji}>{isLab ? '🔬' : '📝'}</Text>
-      <Text style={styles.emptyText}>No {isLab ? 'lab' : 'class'} attendance recorded yet</Text>
-      <Text style={styles.emptySubtext}>Start marking attendance to see history</Text>
+      <Text style={[styles.emptyText, { color: theme.text }]}>No {isLab ? 'lab' : 'class'} attendance recorded yet</Text>
+      <Text style={[styles.emptySubtext, { color: theme.textSecondary }]}>Start marking attendance to see history</Text>
     </View>
   );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={[styles.backText, { color: theme.primary }]}>← Back</Text>
         </Pressable>
-        <Text style={styles.title}>{subject.name}</Text>
-        <Text style={styles.subtitle}>Attendance History</Text>
+        <Text style={[styles.title, { color: theme.text }]}>{subject.name}</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Attendance History</Text>
       </View>
 
       {subject.hasLab && (
-        <View style={styles.tabBar}>
+        <View style={[styles.tabBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <Pressable 
-            style={[styles.tab, activeTab === 'class' && styles.tabActive]} 
+            style={[styles.tab, { borderBottomColor: 'transparent' }, activeTab === 'class' && { borderBottomColor: theme.primary }]} 
             onPress={() => setActiveTab('class')}
           >
-            <Text style={[styles.tabText, activeTab === 'class' && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: theme.textMuted }, activeTab === 'class' && { color: theme.primary }]}>
               📚 Classes ({classSessionsWithPercent.length})
             </Text>
           </Pressable>
           <Pressable 
-            style={[styles.tab, activeTab === 'lab' && styles.tabActive]} 
+            style={[styles.tab, { borderBottomColor: 'transparent' }, activeTab === 'lab' && { borderBottomColor: theme.primary }]} 
             onPress={() => setActiveTab('lab')}
           >
-            <Text style={[styles.tabText, activeTab === 'lab' && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: theme.textMuted }, activeTab === 'lab' && { color: theme.primary }]}>
               🔬 Labs ({labSessions.length})
             </Text>
           </Pressable>

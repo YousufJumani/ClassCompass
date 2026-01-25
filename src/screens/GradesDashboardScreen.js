@@ -14,11 +14,13 @@ import {
   TextInput,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { formatGPA, getCGPAStatus, calculateSemesterGPA, classifyCourseRisk } from '../logic/gradeLogic';
 import CustomDialog from '../components/CustomDialog';
 
 export default function GradesDashboardScreen({ navigation }) {
   const { state, addSemester, deleteSemester, setCurrentSemester } = useGrades();
+  const { theme, isDark } = useTheme();
   const [showAddModal, setShowAddModal] = useState(false);
   const [semesterName, setSemesterName] = useState('');
   const [semesterTerm, setSemesterTerm] = useState('Fall');
@@ -65,18 +67,18 @@ export default function GradesDashboardScreen({ navigation }) {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>Loading...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: theme.bg }]}>
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* CGPA Overview Card - Only from completed semesters */}
-        <View style={styles.cgpaCard}>
-          <Text style={styles.cgpaLabel}>Official CGPA</Text>
+        <View style={[styles.cgpaCard, { backgroundColor: theme.card }]}>
+          <Text style={[styles.cgpaLabel, { color: theme.textSecondary }]}>Official CGPA</Text>
           <View style={styles.cgpaRow}>
             <Text style={[styles.cgpaValue, { color: cgpaStatus.color }]}>
               {formatGPA(computed.cgpa || 0)}
@@ -86,21 +88,21 @@ export default function GradesDashboardScreen({ navigation }) {
           <Text style={[styles.cgpaStatus, { color: cgpaStatus.color }]}>
             {cgpaStatus.status}
           </Text>
-          <Text style={styles.cgpaNote}>Based on completed semesters only</Text>
-          <View style={styles.cgpaStats}>
+          <Text style={[styles.cgpaNote, { color: theme.textMuted }]}>Based on completed semesters only</Text>
+          <View style={[styles.cgpaStats, { borderTopColor: theme.border }]}>
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{computed.totalCredits || 0}</Text>
-              <Text style={styles.statLabel}>Credits</Text>
+              <Text style={[styles.statValue, { color: theme.text }]}>{computed.totalCredits || 0}</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Credits</Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{computed.totalCourses || 0}</Text>
-              <Text style={styles.statLabel}>Courses</Text>
+              <Text style={[styles.statValue, { color: theme.text }]}>{computed.totalCourses || 0}</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Courses</Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{semesters.filter(s => s.isPast).length}</Text>
-              <Text style={styles.statLabel}>Completed</Text>
+              <Text style={[styles.statValue, { color: theme.text }]}>{semesters.filter(s => s.isPast).length}</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Completed</Text>
             </View>
           </View>
           
@@ -111,21 +113,21 @@ export default function GradesDashboardScreen({ navigation }) {
             const currentSem = currentSemesters[0];
             return (
               <TouchableOpacity 
-                style={styles.currentSemesterPreview}
+                style={[styles.currentSemesterPreview, { backgroundColor: theme.bgSecondary }]}
                 onPress={() => navigation.navigate('SemesterDetail', { semesterId: currentSem.id })}
                 activeOpacity={0.7}
               >
                 <View style={styles.currentSemesterHeader}>
-                  <Text style={styles.previewLabel}>Current: {currentSem.name}</Text>
-                  <Text style={styles.previewArrow}>→</Text>
+                  <Text style={[styles.previewLabel, { color: theme.text }]}>Current: {currentSem.name}</Text>
+                  <Text style={[styles.previewArrow, { color: theme.primary }]}>→</Text>
                 </View>
-                <Text style={styles.previewGPA}>
+                <Text style={[styles.previewGPA, { color: theme.textSecondary }]}>
                   GPA: {formatGPA(computed.currentSemesterGPA)} ({computed.currentSemesterCredits} CH)
                 </Text>
-                <Text style={styles.previewProjected}>
+                <Text style={[styles.previewProjected, { color: theme.primary }]}>
                   Projected CGPA: {formatGPA(computed.projectedCgpa || 0)}
                 </Text>
-                <Text style={styles.previewTapHint}>Tap to open</Text>
+                <Text style={[styles.previewTapHint, { color: theme.textMuted }]}>Tap to open</Text>
               </TouchableOpacity>
             );
           })()}
@@ -134,7 +136,7 @@ export default function GradesDashboardScreen({ navigation }) {
         {/* Quick Actions */}
         <View style={styles.quickActions}>
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: '#6366f1' }]}
+            style={[styles.actionBtn, { backgroundColor: theme.purple }]}
             onPress={() => navigation.navigate('CGPACalculator')}
           >
             <Text style={styles.actionBtnIcon}>🎯</Text>
@@ -142,7 +144,7 @@ export default function GradesDashboardScreen({ navigation }) {
           </TouchableOpacity>
           
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: '#f59e0b' }]}
+            style={[styles.actionBtn, { backgroundColor: theme.warning }]}
             onPress={() => navigation.navigate('WhatIfSimulator')}
           >
             <Text style={styles.actionBtnIcon}>🔮</Text>
@@ -153,13 +155,13 @@ export default function GradesDashboardScreen({ navigation }) {
         {/* More Actions Row */}
         <View style={styles.moreActionsRow}>
           <TouchableOpacity
-            style={styles.moreActionBtn}
+            style={[styles.moreActionBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
             onPress={() => navigation.navigate('BacklogCourses')}
           >
             <Text style={styles.moreActionIcon}>📋</Text>
-            <Text style={styles.moreActionLabel}>Backlogs</Text>
+            <Text style={[styles.moreActionLabel, { color: theme.textSecondary }]}>Backlogs</Text>
             {(state.backlogCourses || []).filter(b => !b.isImproved).length > 0 && (
-              <View style={[styles.moreActionBadge, { backgroundColor: '#ef4444' }]}>
+              <View style={[styles.moreActionBadge, { backgroundColor: theme.danger }]}>
                 <Text style={styles.moreActionBadgeText}>
                   {(state.backlogCourses || []).filter(b => !b.isImproved).length}
                 </Text>
@@ -168,13 +170,13 @@ export default function GradesDashboardScreen({ navigation }) {
           </TouchableOpacity>
           
           <TouchableOpacity
-            style={styles.moreActionBtn}
+            style={[styles.moreActionBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
             onPress={() => navigation.navigate('OnHoldCourses')}
           >
             <Text style={styles.moreActionIcon}>⏸️</Text>
-            <Text style={styles.moreActionLabel}>On-Hold</Text>
+            <Text style={[styles.moreActionLabel, { color: theme.textSecondary }]}>On-Hold</Text>
             {(state.onHoldCourses || []).length > 0 && (
-              <View style={[styles.moreActionBadge, { backgroundColor: '#3b82f6' }]}>
+              <View style={[styles.moreActionBadge, { backgroundColor: theme.primary }]}>
                 <Text style={styles.moreActionBadgeText}>
                   {(state.onHoldCourses || []).length}
                 </Text>
@@ -183,11 +185,11 @@ export default function GradesDashboardScreen({ navigation }) {
           </TouchableOpacity>
           
           <TouchableOpacity
-            style={styles.moreActionBtn}
+            style={[styles.moreActionBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
             onPress={() => navigation.navigate('Reminders')}
           >
             <Text style={styles.moreActionIcon}>🔔</Text>
-            <Text style={styles.moreActionLabel}>Reminders</Text>
+            <Text style={[styles.moreActionLabel, { color: theme.textSecondary }]}>Reminders</Text>
             {(() => {
               const now = new Date();
               const overdueCount = (state.reminders || []).filter(r => 
@@ -195,7 +197,7 @@ export default function GradesDashboardScreen({ navigation }) {
               ).length;
               if (overdueCount > 0) {
                 return (
-                  <View style={[styles.moreActionBadge, { backgroundColor: '#ef4444' }]}>
+                  <View style={[styles.moreActionBadge, { backgroundColor: theme.danger }]}>
                     <Text style={styles.moreActionBadgeText}>{overdueCount}</Text>
                   </View>
                 );
@@ -208,34 +210,34 @@ export default function GradesDashboardScreen({ navigation }) {
         {/* Add Semester Options */}
         <View style={styles.addSemesterRow}>
           <TouchableOpacity
-            style={styles.addCurrentBtn}
+            style={[styles.addCurrentBtn, { backgroundColor: theme.card, borderColor: theme.purple }]}
             onPress={() => setShowAddModal(true)}
           >
             <Text style={styles.addBtnIcon}>📝</Text>
-            <Text style={styles.addBtnLabel}>Current Semester</Text>
-            <Text style={styles.addBtnHint}>Track marks in detail</Text>
+            <Text style={[styles.addBtnLabel, { color: theme.text }]}>Current Semester</Text>
+            <Text style={[styles.addBtnHint, { color: theme.textSecondary }]}>Track marks in detail</Text>
           </TouchableOpacity>
           
           <TouchableOpacity
-            style={styles.addPastBtn}
+            style={[styles.addPastBtn, { backgroundColor: theme.card, borderColor: theme.success }]}
             onPress={() => navigation.navigate('AddPastSemester')}
           >
             <Text style={styles.addBtnIcon}>⏮️</Text>
-            <Text style={styles.addBtnLabel}>Past Semester</Text>
-            <Text style={styles.addBtnHint}>Quick: name + CH + grade</Text>
+            <Text style={[styles.addBtnLabel, { color: theme.text }]}>Past Semester</Text>
+            <Text style={[styles.addBtnHint, { color: theme.textSecondary }]}>Quick: name + CH + grade</Text>
           </TouchableOpacity>
         </View>
 
         {/* Semesters List */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Semesters</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Semesters</Text>
         </View>
 
         {semesters.length === 0 ? (
-          <View style={styles.emptyState}>
+          <View style={[styles.emptyState, { backgroundColor: theme.card }]}>
             <Text style={styles.emptyEmoji}>📚</Text>
-            <Text style={styles.emptyText}>No semesters yet</Text>
-            <Text style={styles.emptySubtext}>
+            <Text style={[styles.emptyText, { color: theme.text }]}>No semesters yet</Text>
+            <Text style={[styles.emptySubtext, { color: theme.textSecondary }]}>
               Add your first semester to start tracking grades
             </Text>
           </View>
@@ -257,41 +259,45 @@ export default function GradesDashboardScreen({ navigation }) {
             return (
               <TouchableOpacity
                 key={semester.id}
-                style={[styles.semesterCard, semester.isPast && styles.pastSemesterCard]}
+                style={[
+                  styles.semesterCard, 
+                  { backgroundColor: theme.card, borderColor: theme.border },
+                  semester.isPast && { backgroundColor: isDark ? '#0a1a0f' : '#f0fdf4', borderColor: isDark ? '#0a2a15' : '#bbf7d0' }
+                ]}
                 onPress={() => handleSemesterPress(semester)}
                 onLongPress={() => handleDeleteSemester(semester.id, semester.name)}
               >
                 <View style={styles.semesterHeader}>
                   <View style={styles.semesterTitleRow}>
-                    <Text style={styles.semesterName}>{semester.name}</Text>
+                    <Text style={[styles.semesterName, { color: theme.text }]}>{semester.name}</Text>
                     {semester.isPast && (
-                      <View style={styles.pastBadge}>
-                        <Text style={styles.pastBadgeText}>Completed</Text>
+                      <View style={[styles.pastBadge, { backgroundColor: isDark ? '#0a2a15' : '#dcfce7' }]}>
+                        <Text style={[styles.pastBadgeText, { color: theme.success }]}>Completed</Text>
                       </View>
                     )}
                   </View>
-                  <Text style={styles.semesterGPA}>
-                    GPA: <Text style={styles.semesterGPAValue}>{formatGPA(gpaResult.gpa)}</Text>
+                  <Text style={[styles.semesterGPA, { color: theme.textSecondary }]}>
+                    GPA: <Text style={[styles.semesterGPAValue, { color: theme.purple }]}>{formatGPA(gpaResult.gpa)}</Text>
                   </Text>
                 </View>
                 
                 <View style={styles.semesterMeta}>
-                  <Text style={styles.semesterInfo}>
+                  <Text style={[styles.semesterInfo, { color: theme.textSecondary }]}>
                     {courseCount} course{courseCount !== 1 ? 's' : ''} • {gpaResult.totalCreditHours || 0} credits
                   </Text>
                   
                   {(criticalCount > 0 || atRiskCount > 0) && (
                     <View style={styles.riskBadges}>
                       {criticalCount > 0 && (
-                        <View style={[styles.riskBadge, { backgroundColor: '#fee2e2' }]}>
-                          <Text style={[styles.riskBadgeText, { color: '#ef4444' }]}>
+                        <View style={[styles.riskBadge, { backgroundColor: isDark ? '#2a0a0d' : '#fee2e2' }]}>
+                          <Text style={[styles.riskBadgeText, { color: theme.danger }]}>
                             🔴 {criticalCount}
                           </Text>
                         </View>
                       )}
                       {atRiskCount > 0 && (
-                        <View style={[styles.riskBadge, { backgroundColor: '#fef3c7' }]}>
-                          <Text style={[styles.riskBadgeText, { color: '#f59e0b' }]}>
+                        <View style={[styles.riskBadge, { backgroundColor: isDark ? '#1a1500' : '#fef3c7' }]}>
+                          <Text style={[styles.riskBadgeText, { color: theme.warning }]}>
                             🟡 {atRiskCount}
                           </Text>
                         </View>
@@ -300,7 +306,7 @@ export default function GradesDashboardScreen({ navigation }) {
                   )}
                 </View>
                 
-                <Text style={styles.semesterArrow}>→</Text>
+                <Text style={[styles.semesterArrow, { color: theme.textMuted }]}>→</Text>
               </TouchableOpacity>
             );
           })
@@ -315,32 +321,34 @@ export default function GradesDashboardScreen({ navigation }) {
         onRequestClose={() => setShowAddModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add Semester</Text>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Add Semester</Text>
             
-            <Text style={styles.inputLabel}>Semester Name</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Semester Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
               value={semesterName}
               onChangeText={setSemesterName}
               placeholder="e.g., Fall 2024"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={theme.textMuted}
             />
             
-            <Text style={styles.inputLabel}>Term</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Term</Text>
             <View style={styles.termRow}>
               {['Fall', 'Spring', 'Summer'].map((term) => (
                 <TouchableOpacity
                   key={term}
                   style={[
                     styles.termBtn,
-                    semesterTerm === term && styles.termBtnActive,
+                    { backgroundColor: theme.bgSecondary },
+                    semesterTerm === term && { backgroundColor: theme.purple },
                   ]}
                   onPress={() => setSemesterTerm(term)}
                 >
                   <Text
                     style={[
                       styles.termBtnText,
+                      { color: theme.textSecondary },
                       semesterTerm === term && styles.termBtnTextActive,
                     ]}
                   >
@@ -350,25 +358,25 @@ export default function GradesDashboardScreen({ navigation }) {
               ))}
             </View>
             
-            <Text style={styles.inputLabel}>Year</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>Year</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text }]}
               value={semesterYear}
               onChangeText={setSemesterYear}
               placeholder="2024"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={theme.textMuted}
               keyboardType="numeric"
             />
             
             <View style={styles.modalButtons}>
               <TouchableOpacity
-                style={styles.modalCancelBtn}
+                style={[styles.modalCancelBtn, { backgroundColor: theme.bgSecondary }]}
                 onPress={() => setShowAddModal(false)}
               >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={[styles.modalCancelText, { color: theme.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.modalSaveBtn}
+                style={[styles.modalSaveBtn, { backgroundColor: theme.purple }]}
                 onPress={handleAddSemester}
               >
                 <Text style={styles.modalSaveText}>Add Semester</Text>

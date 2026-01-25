@@ -13,10 +13,12 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { calculateRequiredGPA, planCGPAPath, formatGPA, getCGPAStatus } from '../logic/gradeLogic';
 
 export default function CGPACalculatorScreen({ navigation }) {
   const { state } = useGrades();
+  const { theme, isDark } = useTheme();
   const { computed } = state;
   
   // Pre-fill with current data
@@ -72,13 +74,13 @@ export default function CGPACalculatorScreen({ navigation }) {
 
   const getDifficultyColor = (difficulty) => {
     const colors = {
-      easy: '#10b981',
+      easy: theme.success,
       moderate: '#22c55e',
-      hard: '#f59e0b',
+      hard: theme.warning,
       very_hard: '#f97316',
-      impossible: '#ef4444',
+      impossible: theme.danger,
     };
-    return colors[difficulty] || '#64748b';
+    return colors[difficulty] || theme.textSecondary;
   };
 
   const getDifficultyEmoji = (difficulty) => {
@@ -93,101 +95,101 @@ export default function CGPACalculatorScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>CGPA Target Calculator</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: theme.text }]}>CGPA Target Calculator</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           Find out what GPA you need in upcoming semesters to reach your target
         </Text>
 
         {/* Input Section */}
-        <View style={styles.inputCard}>
+        <View style={[styles.inputCard, { backgroundColor: theme.card }]}>
           <View style={styles.inputRow}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Current CGPA</Text>
-              <Text style={styles.inputHint}>From completed semesters</Text>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Current CGPA</Text>
+              <Text style={[styles.inputHint, { color: theme.textMuted }]}>From completed semesters</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                 value={currentCGPA}
                 onChangeText={setCurrentCGPA}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Credits Done</Text>
-              <Text style={styles.inputHint}>Total completed</Text>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Credits Done</Text>
+              <Text style={[styles.inputHint, { color: theme.textMuted }]}>Total completed</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                 value={completedCredits}
                 onChangeText={setCompletedCredits}
                 keyboardType="numeric"
                 placeholder="0"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
           </View>
           
           <View style={styles.inputRow}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Target CGPA</Text>
-              <Text style={styles.inputHint}>What you want</Text>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Target CGPA</Text>
+              <Text style={[styles.inputHint, { color: theme.textMuted }]}>What you want</Text>
               <TextInput
-                style={[styles.input, styles.inputHighlight]}
+                style={[styles.input, styles.inputHighlight, { backgroundColor: theme.primaryBg, color: theme.text, borderColor: theme.primary }]}
                 value={targetCGPA}
                 onChangeText={setTargetCGPA}
                 keyboardType="decimal-pad"
                 placeholder="3.00"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Upcoming CH</Text>
-              <Text style={styles.inputHint}>Next sem credits</Text>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Upcoming CH</Text>
+              <Text style={[styles.inputHint, { color: theme.textMuted }]}>Next sem credits</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                 value={upcomingCredits}
                 onChangeText={setUpcomingCredits}
                 keyboardType="numeric"
                 placeholder="18"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
           </View>
         </View>
 
         {/* Plan Mode Toggle */}
-        <View style={styles.modeToggle}>
+        <View style={[styles.modeToggle, { backgroundColor: theme.card }]}>
           <TouchableOpacity
-            style={[styles.modeBtn, planMode === 'single' && styles.modeBtnActive]}
+            style={[styles.modeBtn, { backgroundColor: theme.bgSecondary }, planMode === 'single' && { backgroundColor: theme.purple }]}
             onPress={() => setPlanMode('single')}
           >
-            <Text style={[styles.modeBtnText, planMode === 'single' && styles.modeBtnTextActive]}>
+            <Text style={[styles.modeBtnText, { color: theme.textSecondary }, planMode === 'single' && styles.modeBtnTextActive]}>
               1 Semester
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.modeBtn, planMode === 'multi' && styles.modeBtnActive]}
+            style={[styles.modeBtn, { backgroundColor: theme.bgSecondary }, planMode === 'multi' && { backgroundColor: theme.purple }]}
             onPress={() => setPlanMode('multi')}
           >
-            <Text style={[styles.modeBtnText, planMode === 'multi' && styles.modeBtnTextActive]}>
+            <Text style={[styles.modeBtnText, { color: theme.textSecondary }, planMode === 'multi' && styles.modeBtnTextActive]}>
               Multi-Semester
             </Text>
           </TouchableOpacity>
         </View>
 
         {planMode === 'multi' && (
-          <View style={styles.numSemRow}>
-            <Text style={styles.numSemLabel}>Number of semesters:</Text>
+          <View style={[styles.numSemRow, { backgroundColor: theme.card }]}>
+            <Text style={[styles.numSemLabel, { color: theme.text }]}>Number of semesters:</Text>
             <View style={styles.numSemBtns}>
               {['2', '3', '4', '6', '8'].map((n) => (
                 <TouchableOpacity
                   key={n}
-                  style={[styles.numSemBtn, numSemesters === n && styles.numSemBtnActive]}
+                  style={[styles.numSemBtn, { backgroundColor: theme.bgSecondary }, numSemesters === n && { backgroundColor: theme.purple }]}
                   onPress={() => setNumSemesters(n)}
                 >
-                  <Text style={[styles.numSemBtnText, numSemesters === n && styles.numSemBtnTextActive]}>
+                  <Text style={[styles.numSemBtnText, { color: theme.textSecondary }, numSemesters === n && styles.numSemBtnTextActive]}>
                     {n}
                   </Text>
                 </TouchableOpacity>
@@ -198,25 +200,25 @@ export default function CGPACalculatorScreen({ navigation }) {
 
         {/* Single Semester Result */}
         {planMode === 'single' && result && (
-          <View style={styles.resultCard}>
-            <Text style={styles.resultLabel}>Required GPA this semester</Text>
+          <View style={[styles.resultCard, { backgroundColor: theme.card }]}>
+            <Text style={[styles.resultLabel, { color: theme.textSecondary }]}>Required GPA this semester</Text>
             
             {result.status === 'impossible' ? (
-              <View style={styles.impossibleBox}>
+              <View style={[styles.impossibleBox, { backgroundColor: isDark ? '#1a0507' : '#fee2e2' }]}>
                 <Text style={styles.impossibleEmoji}>🚫</Text>
-                <Text style={styles.impossibleTitle}>Target Impossible</Text>
-                <Text style={styles.impossibleText}>
+                <Text style={[styles.impossibleTitle, { color: theme.danger }]}>Target Impossible</Text>
+                <Text style={[styles.impossibleText, { color: theme.textSecondary }]}>
                   Required GPA of {result.requiredGPA.toFixed(2)} exceeds maximum 4.0
                 </Text>
-                <Text style={styles.impossibleHint}>
+                <Text style={[styles.impossibleHint, { color: theme.textMuted }]}>
                   Try a lower target or plan over multiple semesters
                 </Text>
               </View>
             ) : result.status === 'guaranteed' ? (
-              <View style={styles.guaranteedBox}>
+              <View style={[styles.guaranteedBox, { backgroundColor: isDark ? '#0a2a15' : '#dcfce7' }]}>
                 <Text style={styles.guaranteedEmoji}>🎉</Text>
-                <Text style={styles.guaranteedTitle}>Already Achieved!</Text>
-                <Text style={styles.guaranteedText}>
+                <Text style={[styles.guaranteedTitle, { color: theme.success }]}>Already Achieved!</Text>
+                <Text style={[styles.guaranteedText, { color: theme.textSecondary }]}>
                   You've already secured this target. Any grades will maintain it!
                 </Text>
               </View>
@@ -238,23 +240,23 @@ export default function CGPACalculatorScreen({ navigation }) {
             )}
 
             {/* Formula breakdown */}
-            <View style={styles.formulaCard}>
-              <Text style={styles.formulaTitle}>Calculation Breakdown</Text>
+            <View style={[styles.formulaCard, { backgroundColor: theme.bgSecondary }]}>
+              <Text style={[styles.formulaTitle, { color: theme.text }]}>Calculation Breakdown</Text>
               <View style={styles.formulaRow}>
-                <Text style={styles.formulaLabel}>Target Total QP</Text>
-                <Text style={styles.formulaValue}>
+                <Text style={[styles.formulaLabel, { color: theme.textSecondary }]}>Target Total QP</Text>
+                <Text style={[styles.formulaValue, { color: theme.text }]}>
                   {targetCGPA} × {(parseFloat(completedCredits) || 0) + (parseFloat(upcomingCredits) || 0)} = {((parseFloat(targetCGPA) || 0) * ((parseFloat(completedCredits) || 0) + (parseFloat(upcomingCredits) || 0))).toFixed(1)}
                 </Text>
               </View>
               <View style={styles.formulaRow}>
-                <Text style={styles.formulaLabel}>Current QP</Text>
-                <Text style={styles.formulaValue}>
+                <Text style={[styles.formulaLabel, { color: theme.textSecondary }]}>Current QP</Text>
+                <Text style={[styles.formulaValue, { color: theme.text }]}>
                   {currentCGPA} × {completedCredits} = {((parseFloat(currentCGPA) || 0) * (parseFloat(completedCredits) || 0)).toFixed(1)}
                 </Text>
               </View>
               <View style={styles.formulaRow}>
-                <Text style={styles.formulaLabel}>QP Needed</Text>
-                <Text style={styles.formulaValue}>
+                <Text style={[styles.formulaLabel, { color: theme.textSecondary }]}>QP Needed</Text>
+                <Text style={[styles.formulaValue, { color: theme.text }]}>
                   {result?.neededQualityPoints?.toFixed(1) || 0}
                 </Text>
               </View>
@@ -264,14 +266,14 @@ export default function CGPACalculatorScreen({ navigation }) {
 
         {/* Multi-Semester Plan */}
         {planMode === 'multi' && multiPlan && (
-          <View style={styles.multiResultCard}>
-            <Text style={styles.multiTitle}>Semester-by-Semester Plan</Text>
+          <View style={[styles.multiResultCard, { backgroundColor: theme.card }]}>
+            <Text style={[styles.multiTitle, { color: theme.text }]}>Semester-by-Semester Plan</Text>
             
             {!multiPlan.isPossible ? (
-              <View style={styles.impossibleBox}>
+              <View style={[styles.impossibleBox, { backgroundColor: isDark ? '#1a0507' : '#fee2e2' }]}>
                 <Text style={styles.impossibleEmoji}>🚫</Text>
-                <Text style={styles.impossibleTitle}>Target Impossible</Text>
-                <Text style={styles.impossibleText}>
+                <Text style={[styles.impossibleTitle, { color: theme.danger }]}>Target Impossible</Text>
+                <Text style={[styles.impossibleText, { color: theme.textSecondary }]}>
                   Even with perfect 4.0 GPA every semester, target cannot be achieved
                 </Text>
               </View>

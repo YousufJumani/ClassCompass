@@ -170,15 +170,15 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   pctValue: {
-    fontSize: 36,
-    fontWeight: '800',
-    letterSpacing: -2,
-    lineHeight: 40,
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -1,
+    lineHeight: 32,
   },
   pctSymbol: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
-    marginTop: 4,
+    marginTop: 2,
   },
   progressSection: {
     flex: 1,

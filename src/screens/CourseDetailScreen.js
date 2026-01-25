@@ -13,6 +13,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { 
   calculateCourseScore, 
   calculateGradeSurvival,
@@ -26,6 +27,7 @@ import CustomDialog from '../components/CustomDialog';
 export default function CourseDetailScreen({ route, navigation }) {
   const { semesterId, courseId } = route.params;
   const { getCourse, updateCourseMarks } = useGrades();
+  const { theme, isDark } = useTheme();
   
   const course = getCourse(semesterId, courseId);
   const [activeTab, setActiveTab] = useState('marks');
@@ -157,8 +159,8 @@ export default function CourseDetailScreen({ route, navigation }) {
 
   if (!course) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Course not found</Text>
+      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+        <Text style={[styles.errorText, { color: theme.danger }]}>Course not found</Text>
       </View>
     );
   }
@@ -185,15 +187,15 @@ export default function CourseDetailScreen({ route, navigation }) {
   ] : [];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Course Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.card }]}>
           {course.courseCode && (
-            <Text style={styles.courseCode}>{course.courseCode}</Text>
+            <Text style={[styles.courseCode, { color: theme.textMuted }]}>{course.courseCode}</Text>
           )}
-          <Text style={styles.courseName}>{course.name}</Text>
-          <Text style={styles.courseMeta}>
+          <Text style={[styles.courseName, { color: theme.text }]}>{course.name}</Text>
+          <Text style={[styles.courseMeta, { color: theme.textSecondary }]}>
             {course.creditHours} Credit Hours {course.hasLab && '• With Lab'}
           </Text>
         </View>
@@ -205,12 +207,12 @@ export default function CourseDetailScreen({ route, navigation }) {
               {currentScore?.grade || 'F'}
             </Text>
             <View style={styles.gradeDetails}>
-              <Text style={styles.percentText}>{currentScore?.percentage?.toFixed(1) || 0}%</Text>
-              <Text style={styles.marksText}>
+              <Text style={[styles.percentText, { color: theme.text }]}>{currentScore?.percentage?.toFixed(1) || 0}%</Text>
+              <Text style={[styles.marksText, { color: theme.textSecondary }]}>
                 {currentScore?.totalObtained?.toFixed(1) || 0} / {currentScore?.totalMax || 0} marks
               </Text>
               {currentScore?.remainingMarks > 0 && (
-                <Text style={styles.remainingText}>
+                <Text style={[styles.remainingText, { color: theme.textMuted }]}>
                   ({currentScore.enteredPercentage?.toFixed(0)}% on entered • {currentScore.remainingMarks} marks left)
                 </Text>
               )}
@@ -219,8 +221,8 @@ export default function CourseDetailScreen({ route, navigation }) {
           
           {/* Max Possible Grade - only show if not complete */}
           {currentScore?.remainingMarks > 0 && currentScore?.maxPossibleGrade && (
-            <View style={styles.maxPossibleRow}>
-              <Text style={styles.maxPossibleLabel}>Max possible:</Text>
+            <View style={[styles.maxPossibleRow, { backgroundColor: isDark ? '#1a1a1a' : '#f8fafc' }]}>
+              <Text style={[styles.maxPossibleLabel, { color: theme.textSecondary }]}>Max possible:</Text>
               <Text style={[styles.maxPossibleGrade, { color: getGradeColor(currentScore.maxPossibleGrade) }]}>
                 {currentScore.maxPossibleGrade} ({currentScore.maxPossiblePercentage?.toFixed(0)}%)
               </Text>
@@ -234,20 +236,20 @@ export default function CourseDetailScreen({ route, navigation }) {
         </View>
 
         {/* Tabs */}
-        <View style={styles.tabs}>
+        <View style={[styles.tabs, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <TouchableOpacity
-            style={[styles.tab, activeTab === 'marks' && styles.tabActive]}
+            style={[styles.tab, { borderBottomColor: 'transparent' }, activeTab === 'marks' && { borderBottomColor: theme.purple }]}
             onPress={() => setActiveTab('marks')}
           >
-            <Text style={[styles.tabText, activeTab === 'marks' && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: theme.textMuted }, activeTab === 'marks' && { color: theme.purple }]}>
               Enter Marks
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.tab, activeTab === 'survival' && styles.tabActive]}
+            style={[styles.tab, { borderBottomColor: 'transparent' }, activeTab === 'survival' && { borderBottomColor: theme.purple }]}
             onPress={() => setActiveTab('survival')}
           >
-            <Text style={[styles.tabText, activeTab === 'survival' && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: theme.textMuted }, activeTab === 'survival' && { color: theme.purple }]}>
               Grade Survival
             </Text>
           </TouchableOpacity>
@@ -255,41 +257,41 @@ export default function CourseDetailScreen({ route, navigation }) {
 
         {/* Marks Entry Tab */}
         {activeTab === 'marks' && (
-          <View style={styles.marksSection}>
-            <Text style={styles.sectionTitle}>Theory (100 marks)</Text>
+          <View style={[styles.marksSection, { backgroundColor: theme.card }]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Theory (100 marks)</Text>
             {theoryMarksComponents.map((component) => (
-              <View key={component.key} style={styles.markRow}>
+              <View key={component.key} style={[styles.markRow, { borderBottomColor: theme.border }]}>
                 <View style={styles.markInfo}>
-                  <Text style={styles.markLabel}>{component.label}</Text>
-                  <Text style={styles.markTotal}>out of {component.total}</Text>
+                  <Text style={[styles.markLabel, { color: theme.text }]}>{component.label}</Text>
+                  <Text style={[styles.markTotal, { color: theme.textMuted }]}>out of {component.total}</Text>
                 </View>
                 <TextInput
-                  style={styles.markInput}
+                  style={[styles.markInput, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                   value={marks[component.key]}
                   onChangeText={(value) => handleMarkChange(component.key, value)}
                   keyboardType="decimal-pad"
                   placeholder="0"
-                  placeholderTextColor="#9ca3af"
+                  placeholderTextColor={theme.textMuted}
                 />
               </View>
             ))}
             
             {course.hasLab && (
               <>
-                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Lab (50 marks)</Text>
+                <Text style={[styles.sectionTitle, { marginTop: 24, color: theme.text }]}>Lab (50 marks)</Text>
                 {labMarksComponents.map((component) => (
-                  <View key={component.key} style={styles.markRow}>
+                  <View key={component.key} style={[styles.markRow, { borderBottomColor: theme.border }]}>
                     <View style={styles.markInfo}>
-                      <Text style={styles.markLabel}>{component.label}</Text>
-                      <Text style={styles.markTotal}>out of {component.total}</Text>
+                      <Text style={[styles.markLabel, { color: theme.text }]}>{component.label}</Text>
+                      <Text style={[styles.markTotal, { color: theme.textMuted }]}>out of {component.total}</Text>
                     </View>
                     <TextInput
-                      style={styles.markInput}
+                      style={[styles.markInput, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                       value={marks[component.key]}
                       onChangeText={(value) => handleMarkChange(component.key, value)}
                       keyboardType="decimal-pad"
                       placeholder="0"
-                      placeholderTextColor="#9ca3af"
+                      placeholderTextColor={theme.textMuted}
                     />
                   </View>
                 ))}
@@ -306,18 +308,18 @@ export default function CourseDetailScreen({ route, navigation }) {
         {activeTab === 'survival' && survival && (
           <View style={styles.survivalSection}>
             <View style={styles.survivalHeader}>
-              <Text style={styles.survivalTitle}>What you need to achieve each grade</Text>
-              <Text style={styles.survivalSubtitle}>
+              <Text style={[styles.survivalTitle, { color: theme.text }]}>What you need to achieve each grade</Text>
+              <Text style={[styles.survivalSubtitle, { color: theme.textSecondary }]}>
                 {survival.marksAvailable} marks remaining ({survival.remainingComponents?.length || 0} components)
               </Text>
             </View>
             
             {/* Show remaining components */}
             {survival.remainingComponents?.length > 0 && (
-              <View style={styles.remainingCard}>
-                <Text style={styles.remainingTitle}>📝 Not yet entered:</Text>
+              <View style={[styles.remainingCard, { backgroundColor: theme.bgSecondary }]}>
+                <Text style={[styles.remainingTitle, { color: theme.text }]}>📝 Not yet entered:</Text>
                 {survival.remainingComponents.map((comp, idx) => (
-                  <Text key={idx} style={styles.remainingItem}>
+                  <Text key={idx} style={[styles.remainingItem, { color: theme.textSecondary }]}>
                     • {comp.name}: {comp.total} marks
                   </Text>
                 ))}
@@ -329,10 +331,10 @@ export default function CourseDetailScreen({ route, navigation }) {
               if (!target) return null;
               
               const statusColors = {
-                guaranteed: '#10b981',
+                guaranteed: theme.success,
                 possible: '#22c55e',
-                difficult: '#f59e0b',
-                critical: '#ef4444',
+                difficult: theme.warning,
+                critical: theme.danger,
                 impossible: '#7f1d1d',
               };
               
@@ -345,12 +347,12 @@ export default function CourseDetailScreen({ route, navigation }) {
               };
               
               return (
-                <View key={targetGrade} style={styles.survivalRow}>
+                <View key={targetGrade} style={[styles.survivalRow, { borderBottomColor: theme.border }]}>
                   <View style={styles.survivalGrade}>
                     <Text style={[styles.survivalGradeText, { color: getGradeColor(targetGrade === 'Pass' ? 'D' : targetGrade) }]}>
                       {targetGrade}
                     </Text>
-                    <Text style={styles.survivalMinPercent}>
+                    <Text style={[styles.survivalMinPercent, { color: theme.textMuted }]}>
                       ≥{target.minPercent}%
                     </Text>
                   </View>
@@ -366,10 +368,10 @@ export default function CourseDetailScreen({ route, navigation }) {
                       </Text>
                     ) : (
                       <>
-                        <Text style={styles.survivalNeeded}>
+                        <Text style={[styles.survivalNeeded, { color: theme.text }]}>
                           Need <Text style={styles.survivalBold}>{target.marksNeeded.toFixed(0)}</Text> / {target.marksAvailable}
                         </Text>
-                        <Text style={styles.survivalPercent}>
+                        <Text style={[styles.survivalPercent, { color: theme.textMuted }]}>
                           ({target.percentageOfRemaining.toFixed(0)}% of remaining)
                         </Text>
                       </>
@@ -386,24 +388,24 @@ export default function CourseDetailScreen({ route, navigation }) {
             })}
             
             {/* Breakdown */}
-            <View style={styles.breakdownCard}>
-              <Text style={styles.breakdownTitle}>Current Breakdown</Text>
+            <View style={[styles.breakdownCard, { backgroundColor: theme.bgSecondary }]}>
+              <Text style={[styles.breakdownTitle, { color: theme.text }]}>Current Breakdown</Text>
               <View style={styles.breakdownRow}>
-                <Text style={styles.breakdownLabel}>Sessionals</Text>
-                <Text style={styles.breakdownValue}>
+                <Text style={[styles.breakdownLabel, { color: theme.textSecondary }]}>Sessionals</Text>
+                <Text style={[styles.breakdownValue, { color: theme.text }]}>
                   {currentScore?.sessionalObtained?.toFixed(1)} / {currentScore?.sessionalTotal}
                 </Text>
               </View>
               <View style={styles.breakdownRow}>
-                <Text style={styles.breakdownLabel}>Final Exam</Text>
-                <Text style={styles.breakdownValue}>
+                <Text style={[styles.breakdownLabel, { color: theme.textSecondary }]}>Final Exam</Text>
+                <Text style={[styles.breakdownValue, { color: theme.text }]}>
                   {currentScore?.finalObtained?.toFixed(1) || '—'} / {currentScore?.finalTotal}
                 </Text>
               </View>
               {course.hasLab && (
                 <View style={styles.breakdownRow}>
-                  <Text style={styles.breakdownLabel}>Lab Total</Text>
-                  <Text style={styles.breakdownValue}>
+                  <Text style={[styles.breakdownLabel, { color: theme.textSecondary }]}>Lab Total</Text>
+                  <Text style={[styles.breakdownValue, { color: theme.text }]}>
                     {currentScore?.labObtained?.toFixed(1)} / {currentScore?.labMax}
                   </Text>
                 </View>
@@ -413,6 +415,18 @@ export default function CourseDetailScreen({ route, navigation }) {
         )}
       </ScrollView>
 
+      {/* Save Button */}
+      {activeTab === 'marks' && (
+        <View style={[styles.saveButtonContainer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
+          <TouchableOpacity
+            style={[styles.saveButton, { backgroundColor: theme.success }]}
+            onPress={handleSaveMarks}
+          >
+            <Text style={styles.saveButtonText}>Save Marks</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Saved Dialog */}
       <CustomDialog
         visible={savedDialog}
@@ -421,7 +435,7 @@ export default function CourseDetailScreen({ route, navigation }) {
         onCancel={() => setSavedDialog(false)}
         onConfirm={() => setSavedDialog(false)}
         confirmText="OK"
-        confirmColor="#22c55e"
+        confirmColor={theme.success}
         showCancel={false}
         icon="✅"
       />

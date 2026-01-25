@@ -647,16 +647,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   bigPct: {
-    fontSize: 72,
-    fontWeight: '800',
-    letterSpacing: -4,
-    lineHeight: 80,
+    fontSize: 48,
+    fontWeight: '700',
+    letterSpacing: -2,
+    lineHeight: 52,
   },
   bigPctSymbol: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: '600',
-    marginTop: 8,
-    marginLeft: 2,
+    marginTop: 4,
+    marginLeft: 1,
   },
   statusPill: {
     paddingHorizontal: 12,
@@ -716,8 +716,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   countValue: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: '600',
   },
   countLabel: {
     fontSize: 12,
@@ -765,13 +765,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   limitStatBox: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 12,
+    padding: 16,
     alignItems: 'center',
   },
   limitStatValue: {
-    fontSize: 48,
-    fontWeight: '800',
+    fontSize: 32,
+    fontWeight: '700',
   },
   limitStatLabel: {
     fontSize: 14,
@@ -807,8 +807,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   simPct: {
-    fontSize: 32,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: '700',
   },
   simStatus: {
     fontSize: 13,
@@ -830,13 +830,13 @@ const styles = StyleSheet.create({
   },
   markBtn: {
     flex: 1,
-    paddingVertical: 18,
-    borderRadius: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
   },
   markBtnIcon: {
     color: '#fff',
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '600',
   },
   markBtnText: {
@@ -855,8 +855,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   labPct: {
-    fontSize: 48,
-    fontWeight: '800',
+    fontSize: 36,
+    fontWeight: '700',
   },
   
   // Lab Info Card

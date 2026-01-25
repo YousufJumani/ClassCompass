@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { 
   simulateCGPA, 
   formatGPA, 
@@ -24,6 +25,7 @@ import CustomDialog from '../components/CustomDialog';
 
 export default function WhatIfSimulatorScreen({ navigation }) {
   const { state, saveSimulation } = useGrades();
+  const { theme, isDark } = useTheme();
   const { computed } = state;
   
   const [currentCGPA, setCurrentCGPA] = useState(computed.cgpa?.toString() || '');

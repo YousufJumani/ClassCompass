@@ -13,6 +13,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { GRADE_SCALE, getGradePoint, formatGPA } from '../logic/gradeLogic';
 import CustomDialog from '../components/CustomDialog';
 
@@ -21,6 +22,7 @@ const CREDIT_OPTIONS = ['1', '2', '3', '4'];
 
 export default function AddPastSemesterScreen({ navigation }) {
   const { addSemester, addCourse } = useGrades();
+  const { theme, isDark } = useTheme();
   
   // Dialog states
   const [errorDialog, setErrorDialog] = useState({ visible: false, message: '' });
@@ -157,39 +159,39 @@ export default function AddPastSemesterScreen({ navigation }) {
   }, 0);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Add Past Semester</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: theme.text }]}>Add Past Semester</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             Quick entry for completed semesters - just enter course name, credit hours, and final grade
           </Text>
         </View>
         
         {/* Semester Info */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Semester Info</Text>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Semester Info</Text>
           
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
             value={semesterName}
             onChangeText={setSemesterName}
             placeholder="e.g., Fall 2024, Semester 3"
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={theme.textMuted}
           />
           
           <View style={styles.row}>
             <View style={styles.termContainer}>
-              <Text style={styles.label}>Term</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Term</Text>
               <View style={styles.termButtons}>
                 {['Fall', 'Spring', 'Summer'].map(term => (
                   <TouchableOpacity
                     key={term}
-                    style={[styles.termBtn, semesterTerm === term && styles.termBtnActive]}
+                    style={[styles.termBtn, { backgroundColor: theme.bgSecondary }, semesterTerm === term && { backgroundColor: theme.purple }]}
                     onPress={() => setSemesterTerm(term)}
                   >
-                    <Text style={[styles.termBtnText, semesterTerm === term && styles.termBtnTextActive]}>
+                    <Text style={[styles.termBtnText, { color: theme.textSecondary }, semesterTerm === term && styles.termBtnTextActive]}>
                       {term}
                     </Text>
                   </TouchableOpacity>
@@ -200,7 +202,7 @@ export default function AddPastSemesterScreen({ navigation }) {
             <View style={styles.yearContainer}>
               <Text style={styles.label}>Year</Text>
               <TextInput
-                style={styles.yearInput}
+                style={[styles.yearInput, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
                 value={semesterYear}
                 onChangeText={setSemesterYear}
                 keyboardType="number-pad"
@@ -211,51 +213,51 @@ export default function AddPastSemesterScreen({ navigation }) {
         </View>
         
         {/* Preview GPA Card */}
-        <View style={styles.previewCard}>
+        <View style={[styles.previewCard, { backgroundColor: theme.purple }]}>
           <Text style={styles.previewLabel}>Preview GPA</Text>
           <Text style={styles.previewGPA}>{formatGPA(previewGPA)}</Text>
           <Text style={styles.previewCredits}>{totalCredits} credit hours</Text>
         </View>
         
         {/* Courses */}
-        <View style={styles.section}>
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Courses</Text>
-            <TouchableOpacity style={styles.addCourseBtn} onPress={addEmptyCourse}>
-              <Text style={styles.addCourseBtnText}>+ Add Course</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Courses</Text>
+            <TouchableOpacity style={[styles.addCourseBtn, { backgroundColor: theme.primaryBg }]} onPress={addEmptyCourse}>
+              <Text style={[styles.addCourseBtnText, { color: theme.primary }]}>+ Add Course</Text>
             </TouchableOpacity>
           </View>
           
           {courses.map((course, index) => (
-            <View key={course.id} style={styles.courseCard}>
+            <View key={course.id} style={[styles.courseCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
               <View style={styles.courseHeader}>
-                <Text style={styles.courseNumber}>Course {index + 1}</Text>
+                <Text style={[styles.courseNumber, { color: theme.text }]}>Course {index + 1}</Text>
                 {courses.length > 1 && (
                   <TouchableOpacity onPress={() => removeCourse(course.id)}>
-                    <Text style={styles.removeBtn}>✕</Text>
+                    <Text style={[styles.removeBtn, { color: theme.danger }]}>✕</Text>
                   </TouchableOpacity>
                 )}
               </View>
               
               {/* Course Name */}
               <TextInput
-                style={styles.courseInput}
+                style={[styles.courseInput, { backgroundColor: theme.bg, color: theme.text, borderColor: theme.border }]}
                 value={course.name}
                 onChangeText={(v) => updateCourse(course.id, 'name', v)}
                 placeholder="Course name (e.g., Data Structures)"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={theme.textMuted}
               />
               
               {/* Credit Hours */}
-              <Text style={styles.fieldLabel}>Credit Hours</Text>
+              <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Credit Hours</Text>
               <View style={styles.optionRow}>
                 {CREDIT_OPTIONS.map(ch => (
                   <TouchableOpacity
                     key={ch}
-                    style={[styles.optionBtn, course.creditHours === ch && styles.optionBtnActive]}
+                    style={[styles.optionBtn, { backgroundColor: theme.bg }, course.creditHours === ch && { backgroundColor: theme.purple }]}
                     onPress={() => updateCourse(course.id, 'creditHours', ch)}
                   >
-                    <Text style={[styles.optionBtnText, course.creditHours === ch && styles.optionBtnTextActive]}>
+                    <Text style={[styles.optionBtnText, { color: theme.textSecondary }, course.creditHours === ch && styles.optionBtnTextActive]}>
                       {ch}
                     </Text>
                   </TouchableOpacity>
@@ -263,20 +265,22 @@ export default function AddPastSemesterScreen({ navigation }) {
               </View>
               
               {/* Grade */}
-              <Text style={styles.fieldLabel}>Final Grade</Text>
+              <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Final Grade</Text>
               <View style={styles.gradeRow}>
                 {GRADE_OPTIONS.map(g => (
                   <TouchableOpacity
                     key={g}
                     style={[
                       styles.gradeBtn,
+                      { backgroundColor: theme.bg, borderColor: theme.border },
                       course.grade === g && styles.gradeBtnActive,
-                      course.grade === g && { backgroundColor: getGradeColor(g) }
+                      course.grade === g && { backgroundColor: getGradeColor(g), borderColor: getGradeColor(g) }
                     ]}
                     onPress={() => updateCourse(course.id, 'grade', g)}
                   >
                     <Text style={[
                       styles.gradeBtnText,
+                      { color: theme.textSecondary },
                       course.grade === g && styles.gradeBtnTextActive
                     ]}>
                       {g}
@@ -287,8 +291,8 @@ export default function AddPastSemesterScreen({ navigation }) {
               
               {/* Course Preview */}
               {course.name.trim() && (
-                <View style={styles.coursePreview}>
-                  <Text style={styles.coursePreviewText}>
+                <View style={[styles.coursePreview, { backgroundColor: theme.bg }]}>
+                  <Text style={[styles.coursePreviewText, { color: theme.textSecondary }]}>
                     {course.name} • {course.creditHours} CH • Grade: {course.grade} ({getGradePoint(course.grade).toFixed(1)} GP)
                   </Text>
                 </View>
@@ -299,11 +303,11 @@ export default function AddPastSemesterScreen({ navigation }) {
       </ScrollView>
       
       {/* Save Button */}
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelBtnText}>Cancel</Text>
+      <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
+        <TouchableOpacity style={[styles.cancelBtn, { backgroundColor: theme.bgSecondary }]} onPress={() => navigation.goBack()}>
+          <Text style={[styles.cancelBtnText, { color: theme.textSecondary }]}>Cancel</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSaveWithCourses}>
+        <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.success }]} onPress={handleSaveWithCourses}>
           <Text style={styles.saveBtnText}>Save Semester</Text>
         </TouchableOpacity>
       </View>
@@ -316,7 +320,7 @@ export default function AddPastSemesterScreen({ navigation }) {
         onCancel={() => setErrorDialog({ visible: false, message: '' })}
         onConfirm={() => setErrorDialog({ visible: false, message: '' })}
         confirmText="OK"
-        confirmColor="#6366f1"
+        confirmColor={theme.purple}
         showCancel={false}
         icon="⚠️"
       />
@@ -335,15 +339,13 @@ export default function AddPastSemesterScreen({ navigation }) {
           navigation.goBack();
         }}
         confirmText="Great!"
-        confirmColor="#22c55e"
+        confirmColor={theme.success}
         showCancel={false}
         icon="🎉"
       />
     </View>
   );
 }
-
-function getGradeColor(grade) {
   const colors = {
     'A': '#10b981', 'A-': '#34d399',
     'B+': '#3b82f6', 'B': '#60a5fa', 'B-': '#93c5fd',

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useGrades } from '../store/gradeStore';
+import { useTheme } from '../store/themeStore';
 import { GRADE_OPTIONS, getGradePoint, getGradeColor } from '../logic/gradeLogic';
 import { createBacklogCourse } from '../models/gradeModels';
 
@@ -26,6 +27,7 @@ export default function BacklogCoursesScreen({ navigation }) {
     addCourse,
     getCurrentSemester,
   } = useGrades();
+  const { theme, isDark } = useTheme();
   
   const [activeTab, setActiveTab] = useState('recommendations');
   const [showRegisterModal, setShowRegisterModal] = useState(false);

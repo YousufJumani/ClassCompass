@@ -1,12 +1,12 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { Text, View } from 'react-native';
 import { SubjectsProvider } from './src/store/subjectsStore';
 import { GradeProvider } from './src/store/gradeStore';
-import { ThemeProvider } from './src/store/themeStore';
+import { ThemeProvider, useTheme } from './src/store/themeStore';
 
 // Attendance screens
 import SubjectsListScreen from './src/screens/SubjectsListScreen';
@@ -28,13 +28,13 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 // Tab icon component
-function TabIcon({ label, emoji, focused }) {
+function TabIcon({ label, emoji, focused, theme }) {
   return (
     <View style={{ alignItems: 'center', paddingTop: 6 }}>
-      <Text style={{ fontSize: 22 }}>{emoji}</Text>
+      <Text style={{ fontSize: 20 }}>{emoji}</Text>
       <Text style={{ 
         fontSize: 10, 
-        color: focused ? '#4f46e5' : '#64748b',
+        color: focused ? theme.primary : theme.textMuted,
         fontWeight: focused ? '600' : '400',
         marginTop: 2,
       }}>
@@ -46,11 +46,12 @@ function TabIcon({ label, emoji, focused }) {
 
 // Attendance Stack
 function AttendanceStack() {
+  const { theme } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#f8fafc' },
+        contentStyle: { backgroundColor: theme.bg },
         animation: 'slide_from_right',
       }}
     >
@@ -63,11 +64,12 @@ function AttendanceStack() {
 
 // Grades Stack
 function GradesStack() {
+  const { theme } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#f8fafc' },
+        contentStyle: { backgroundColor: theme.bg },
         animation: 'slide_from_right',
       }}
     >
@@ -84,46 +86,69 @@ function GradesStack() {
   );
 }
 
+// Main App with theme-aware navigation
+function AppContent() {
+  const { theme, isDark } = useTheme();
+  
+  const navTheme = {
+    dark: isDark,
+    colors: {
+      primary: theme.primary,
+      background: theme.bg,
+      card: theme.tabBar,
+      text: theme.text,
+      border: theme.tabBorder,
+      notification: theme.danger,
+    },
+  };
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer theme={navTheme}>
+        <Tab.Navigator
+          screenOptions={{
+            headerShown: false,
+            tabBarStyle: {
+              backgroundColor: theme.tabBar,
+              borderTopWidth: 1,
+              borderTopColor: theme.tabBorder,
+              height: 60,
+              paddingBottom: 6,
+            },
+            tabBarShowLabel: false,
+          }}
+        >
+          <Tab.Screen 
+            name="Attendance" 
+            component={AttendanceStack}
+            options={{
+              tabBarIcon: ({ focused }) => (
+                <TabIcon label="Attendance" emoji="📋" focused={focused} theme={theme} />
+              ),
+            }}
+          />
+          <Tab.Screen 
+            name="Grades" 
+            component={GradesStack}
+            options={{
+              tabBarIcon: ({ focused }) => (
+                <TabIcon label="Grades" emoji="📊" focused={focused} theme={theme} />
+              ),
+            }}
+          />
+        </Tab.Navigator>
+      </NavigationContainer>
+    </>
+  );
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <SubjectsProvider>
         <GradeProvider>
-          <NavigationContainer>
-            <StatusBar style="dark" />
-          <Tab.Navigator
-            screenOptions={{
-              headerShown: false,
-              tabBarStyle: {
-                backgroundColor: '#fff',
-                borderTopWidth: 1,
-                borderTopColor: '#e2e8f0',
-                height: 65,
-                paddingBottom: 8,
-              },
-              tabBarShowLabel: false,
-            }}
-          >
-            <Tab.Screen 
-              name="Attendance" 
-              component={AttendanceStack}
-              options={{
-                tabBarIcon: ({ focused }) => (
-                  <TabIcon label="Attendance" emoji="📋" focused={focused} />
-                ),
-              }}
-            />
-            <Tab.Screen 
-              name="Grades" 
-              component={GradesStack}
-              options={{
-                tabBarIcon: ({ focused }) => (
-                  <TabIcon label="Grades" emoji="📊" focused={focused} />
-                ),
-              }}
-            />
-            </Tab.Navigator>
-          </NavigationContainer>
+          <AppContent />
         </GradeProvider>
       </SubjectsProvider>
     </ThemeProvider>
