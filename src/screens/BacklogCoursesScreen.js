@@ -49,25 +49,41 @@ export default function BacklogCoursesScreen({ navigation }) {
   // Get all courses that can be improved
   const improvableCourses = useMemo(() => {
     const courses = getImprovableCourses();
-    const registeredIds = new Set((state.backlogCourses || []).map(b => b.originalCourseId));
     
-    // Also exclude courses that are already in current semester as backlogs
-    const currentSemesterCourseNames = new Set();
-    if (currentSemester?.courses) {
-      currentSemester.courses.forEach(course => {
-        if (course.isBacklog && course.name) {
-          // Extract original name from "[Backlog] CourseName" format
-          const originalName = course.name.replace(/^\[Backlog\]\s*/, '');
-          currentSemesterCourseNames.add(originalName);
+    // Get all registered backlog original course IDs
+    const registeredIds = new Set((state.backlogCourses || []).map(b => b.originalCourseId).filter(Boolean));
+    
+    // Get all current semesters (not past)
+    const currentSemesters = state.semesters.filter(s => !s.isPast);
+    
+    // Collect course IDs and names already in any current semester as backlogs
+    const currentSemesterBacklogIds = new Set();
+    const currentSemesterBacklogNames = new Set();
+    
+    currentSemesters.forEach(sem => {
+      (sem.courses || []).forEach(course => {
+        if (course.isBacklog) {
+          if (course.originalCourseId) {
+            currentSemesterBacklogIds.add(course.originalCourseId);
+          }
+          if (course.name) {
+            // Use course name directly (no more [Backlog] prefix)
+            currentSemesterBacklogNames.add(course.name.toLowerCase());
+          }
         }
       });
-    }
+    });
     
-    return courses.filter(c => 
-      !registeredIds.has(c.courseId) && 
-      !currentSemesterCourseNames.has(c.courseName)
-    );
-  }, [state.semesters, state.backlogCourses, currentSemester]);
+    return courses.filter(c => {
+      // Skip if already in registered backlogs by ID
+      if (registeredIds.has(c.courseId)) return false;
+      // Skip if already in any current semester by ID
+      if (currentSemesterBacklogIds.has(c.courseId)) return false;
+      // Skip if already in any current semester by name (fallback)
+      if (currentSemesterBacklogNames.has(c.courseName.toLowerCase())) return false;
+      return true;
+    });
+  }, [state.semesters, state.backlogCourses]);
   
   // Get registered backlog courses
   const registeredBacklogs = useMemo(() => {
@@ -191,13 +207,14 @@ export default function BacklogCoursesScreen({ navigation }) {
     addBacklog(backlog);
     
     addCourse(currentSemester.id, {
-      name: `[Backlog] ${selectedCourseForRegister.courseName}`,
+      name: selectedCourseForRegister.courseName, // No prefix, just use isBacklog flag
       courseCode: selectedCourseForRegister.courseCode || '',
       creditHours: selectedCourseForRegister.creditHours,
       hasLab: false,
       isRepeat: true,
       isBacklog: true,
       originalGrade: selectedCourseForRegister.currentGrade,
+      originalCourseId: selectedCourseForRegister.courseId, // Link to original course
       targetGrade: targetGrade,
     });
     
@@ -419,7 +436,7 @@ export default function BacklogCoursesScreen({ navigation }) {
               styles.projectionChangeText,
               { color: (projection?.improvement || 0) > 0 ? '#10b981' : '#64748b' }
             ]}>
-              {(projection?.improvement || 0) > 0 ? '↑' : ''} {(projection?.improvement || 0) > 0 ? '+' : ''}{(projection?.improvement || 0).toFixed(3)} CGPA
+              {(projection?.improvement || 0) > 0 ? '↑ +' : ''}{(projection?.improvement || 0).toFixed(3)} CGPA
             </Text>
             {registeredBacklogs.length > 0 && (
               <Text style={styles.projectionNote}>

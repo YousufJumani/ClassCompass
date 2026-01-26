@@ -2,22 +2,25 @@ import React from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useTheme } from '../store/themeStore';
 
-// Helper to get color based on percentage
+// Helper to get color based on percentage - using darker, richer variants
 const getColor = (pct, isDark) => {
   if (pct >= 75) return { 
-    main: isDark ? '#4ade80' : '#22c55e', 
-    bg: isDark ? '#14532d' : '#dcfce7', 
-    text: isDark ? '#86efac' : '#16a34a' 
+    main: isDark ? '#4ade80' : '#16a34a', // darker green
+    bg: isDark ? '#14532d' : '#bbf7d0', 
+    text: isDark ? '#86efac' : '#15803d',
+    glow: '#22c55e'
   };
   if (pct >= 65) return { 
-    main: isDark ? '#fbbf24' : '#f59e0b', 
-    bg: isDark ? '#78350f' : '#fef3c7', 
-    text: isDark ? '#fcd34d' : '#d97706' 
+    main: isDark ? '#fbbf24' : '#d97706', // darker amber
+    bg: isDark ? '#78350f' : '#fde68a', 
+    text: isDark ? '#fcd34d' : '#b45309',
+    glow: '#f59e0b'
   };
   return { 
-    main: isDark ? '#f87171' : '#ef4444', 
-    bg: isDark ? '#7f1d1d' : '#fee2e2', 
-    text: isDark ? '#fca5a5' : '#dc2626' 
+    main: isDark ? '#f87171' : '#dc2626', // darker red
+    bg: isDark ? '#7f1d1d' : '#fecaca', 
+    text: isDark ? '#fca5a5' : '#b91c1c',
+    glow: '#ef4444'
   };
 };
 
@@ -38,8 +41,22 @@ export default function SubjectCard({ subject, metrics, labMetrics, onPress }) {
   const colors = getColor(currentPercent, isDark);
   const showLabWarning = labMetrics && !labMetrics.isLabEligible;
 
+  // Glossy card style for light mode
+  const cardStyle = isDark 
+    ? { backgroundColor: theme.card }
+    : {
+        backgroundColor: '#fff',
+        shadowColor: colors.glow,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.2,
+        shadowRadius: 12,
+        elevation: 6,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.8)',
+      };
+
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card }, pressed && styles.cardPressed]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, cardStyle, pressed && styles.cardPressed]}>
       {/* Header */}
       <View style={styles.header}>
         <View style={[styles.avatar, { backgroundColor: colors.main }]}>
@@ -77,23 +94,23 @@ export default function SubjectCard({ subject, metrics, labMetrics, onPress }) {
       {/* Quick Stats Pills */}
       <View style={styles.quickStats}>
         {canMissCount > 0 ? (
-          <View style={[styles.statPill, { backgroundColor: colors.bg }]}>
-            <Text style={[styles.statPillText, { color: colors.text }]}>{canMissCount} can skip</Text>
+          <View style={[styles.statPill, { backgroundColor: colors.bg }, !isDark && styles.pillGlossy]}>
+            <Text style={[styles.statPillText, { color: colors.text, fontWeight: '700' }]}>Can skip {canMissCount}</Text>
           </View>
         ) : needToAttendCount > 0 ? (
-          <View style={[styles.statPill, { backgroundColor: isDark ? '#7f1d1d' : '#fee2e2' }]}>
-            <Text style={[styles.statPillText, { color: isDark ? '#fca5a5' : '#dc2626' }]}>{needToAttendCount} must attend</Text>
+          <View style={[styles.statPill, { backgroundColor: isDark ? '#7f1d1d' : '#fecaca' }, !isDark && styles.pillGlossy]}>
+            <Text style={[styles.statPillText, { color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: '700' }]}>Must attend {needToAttendCount}</Text>
           </View>
         ) : (
           <View style={[styles.statPill, { backgroundColor: theme.bgSecondary }]}>
-            <Text style={[styles.statPillText, { color: theme.textSecondary }]}>On track</Text>
+            <Text style={[styles.statPillText, { color: theme.textSecondary, fontWeight: '700' }]}>On track</Text>
           </View>
         )}
         
         {subject.hasLab && labMetrics && (
-          <View style={[styles.statPill, { backgroundColor: labMetrics.labMissesRemaining > 0 ? theme.purpleBg : (isDark ? '#7f1d1d' : '#fee2e2') }]}>
-            <Text style={[styles.statPillText, { color: labMetrics.labMissesRemaining > 0 ? theme.purple : (isDark ? '#fca5a5' : '#dc2626') }]}>
-              Lab: {labMetrics.labMissesRemaining} left
+          <View style={[styles.statPill, { backgroundColor: labMetrics.labMissesRemaining > 0 ? (isDark ? '#134e4a' : '#ccfbf1') : (isDark ? '#7f1d1d' : '#fecaca') }, !isDark && styles.pillGlossy]}>
+            <Text style={[styles.statPillText, { color: labMetrics.labMissesRemaining > 0 ? (isDark ? '#5eead4' : '#0f766e') : (isDark ? '#fca5a5' : '#b91c1c'), fontWeight: '700' }]}>
+              {labMetrics.labMissesRemaining > 0 ? `🧪 ${labMetrics.labMissesRemaining} lab misses left` : '⚠️ No lab misses left!'}
             </Text>
           </View>
         )}
@@ -236,5 +253,12 @@ const styles = StyleSheet.create({
   statPillText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  pillGlossy: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
 });

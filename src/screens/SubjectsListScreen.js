@@ -113,7 +113,11 @@ export default function SubjectsListScreen({ navigation }) {
 
       {/* Overall Stats Card */}
       {overallStats && (
-        <View style={[styles.statsCard, { backgroundColor: theme.card }]}>
+        <View style={[
+          styles.statsCard, 
+          { backgroundColor: theme.card },
+          !isDark && styles.statsCardGlossy
+        ]}>
           <Text style={[styles.bigPct, { color: getAttendanceColor(overallStats.overallPct) }]}>
             {overallStats.overallPct}%
           </Text>
@@ -123,18 +127,18 @@ export default function SubjectsListScreen({ navigation }) {
           </View>
           <View style={styles.statsPills}>
             {overallStats.subjectsSafe > 0 && (
-              <View style={[styles.pill, { backgroundColor: isDark ? '#14532d' : '#dcfce7' }]}>
-                <Text style={[styles.pillText, { color: isDark ? '#4ade80' : '#16a34a' }]}>{overallStats.subjectsSafe}</Text>
+              <View style={[styles.pill, { backgroundColor: isDark ? '#14532d' : '#bbf7d0' }, !isDark && styles.pillGlossy]}>
+                <Text style={[styles.pillText, { color: isDark ? '#4ade80' : '#15803d', fontWeight: '700' }]}>{overallStats.subjectsSafe}</Text>
               </View>
             )}
             {overallStats.subjectsWarning > 0 && (
-              <View style={[styles.pill, { backgroundColor: isDark ? '#78350f' : '#fef3c7' }]}>
-                <Text style={[styles.pillText, { color: isDark ? '#fbbf24' : '#d97706' }]}>{overallStats.subjectsWarning}</Text>
+              <View style={[styles.pill, { backgroundColor: isDark ? '#78350f' : '#fde68a' }, !isDark && styles.pillGlossy]}>
+                <Text style={[styles.pillText, { color: isDark ? '#fbbf24' : '#b45309', fontWeight: '700' }]}>{overallStats.subjectsWarning}</Text>
               </View>
             )}
             {overallStats.subjectsDanger > 0 && (
-              <View style={[styles.pill, { backgroundColor: isDark ? '#7f1d1d' : '#fee2e2' }]}>
-                <Text style={[styles.pillText, { color: isDark ? '#f87171' : '#dc2626' }]}>{overallStats.subjectsDanger}</Text>
+              <View style={[styles.pill, { backgroundColor: isDark ? '#7f1d1d' : '#fecaca' }, !isDark && styles.pillGlossy]}>
+                <Text style={[styles.pillText, { color: isDark ? '#f87171' : '#b91c1c', fontWeight: '700' }]}>{overallStats.subjectsDanger}</Text>
               </View>
             )}
           </View>
@@ -302,6 +306,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 1,
+  },
+  statsCardGlossy: {
+    shadowColor: '#6366f1',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
+  pillGlossy: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 3,
   },
   statsRow: {
     flexDirection: 'row',

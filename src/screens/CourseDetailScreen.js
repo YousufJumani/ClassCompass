@@ -11,6 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
+  Modal,
 } from 'react-native';
 import { useGrades } from '../store/gradeStore';
 import { useTheme } from '../store/themeStore';
@@ -26,7 +27,7 @@ import CustomDialog from '../components/CustomDialog';
 
 export default function CourseDetailScreen({ route, navigation }) {
   const { semesterId, courseId } = route.params;
-  const { getCourse, updateCourseMarks } = useGrades();
+  const { getCourse, updateCourseMarks, updateCourse } = useGrades();
   const { theme, isDark } = useTheme();
   
   const course = getCourse(semesterId, courseId);
@@ -34,6 +35,7 @@ export default function CourseDetailScreen({ route, navigation }) {
   
   // Dialog states
   const [savedDialog, setSavedDialog] = useState(false);
+  const [editDialog, setEditDialog] = useState({ visible: false, name: '', courseCode: '' });
   
   // Local state for marks input
   const [marks, setMarks] = useState({
@@ -157,6 +159,25 @@ export default function CourseDetailScreen({ route, navigation }) {
     }
   };
 
+  const openEditDialog = () => {
+    setEditDialog({
+      visible: true,
+      name: course?.name || '',
+      courseCode: course?.courseCode || '',
+    });
+  };
+
+  const handleSaveEdit = () => {
+    const trimmedName = editDialog.name.trim();
+    if (!trimmedName) return;
+    
+    updateCourse(semesterId, courseId, {
+      name: trimmedName,
+      courseCode: editDialog.courseCode.trim(),
+    });
+    setEditDialog({ visible: false, name: '', courseCode: '' });
+  };
+
   if (!course) {
     return (
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -191,28 +212,50 @@ export default function CourseDetailScreen({ route, navigation }) {
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Course Header */}
         <View style={[styles.header, { backgroundColor: theme.card }]}>
-          {course.courseCode && (
-            <Text style={[styles.courseCode, { color: theme.textMuted }]}>{course.courseCode}</Text>
-          )}
-          <Text style={[styles.courseName, { color: theme.text }]}>{course.name}</Text>
-          <Text style={[styles.courseMeta, { color: theme.textSecondary }]}>
-            {course.creditHours} Credit Hours {course.hasLab && '• With Lab'}
-          </Text>
+          <View style={styles.headerTop}>
+            <View style={{ flex: 1 }}>
+              {course.courseCode && (
+                <Text style={[styles.courseCode, { color: theme.textMuted }]}>{course.courseCode}</Text>
+              )}
+              <Text style={[styles.courseName, { color: theme.text }]}>{course.name}</Text>
+              <Text style={[styles.courseMeta, { color: theme.textSecondary }]}>
+                {course.creditHours} Credit Hours {course.hasLab && '• With Lab'}
+              </Text>
+            </View>
+            <TouchableOpacity 
+              style={[styles.editCourseBtn, { backgroundColor: theme.bgSecondary }]}
+              onPress={openEditDialog}
+            >
+              <Text style={styles.editCourseBtnIcon}>✏️</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Grade Overview */}
-        <View style={[styles.gradeCard, { backgroundColor: getGradeColor(currentScore?.grade || 'F') + '15' }]}>
+        <View style={[
+          styles.gradeCard, 
+          isDark 
+            ? { backgroundColor: getGradeColor(currentScore?.grade || 'F') + '15' }
+            : {
+                backgroundColor: getGradeColor(currentScore?.grade || 'F'),
+                shadowColor: getGradeColor(currentScore?.grade || 'F'),
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.4,
+                shadowRadius: 16,
+                elevation: 12,
+              }
+        ]}>
           <View style={styles.gradeMain}>
-            <Text style={[styles.gradeText, { color: getGradeColor(currentScore?.grade || 'F') }]}>
+            <Text style={[styles.gradeText, { color: isDark ? getGradeColor(currentScore?.grade || 'F') : '#fff' }]}>
               {currentScore?.grade || 'F'}
             </Text>
             <View style={styles.gradeDetails}>
-              <Text style={[styles.percentText, { color: theme.text }]}>{currentScore?.percentage?.toFixed(1) || 0}%</Text>
-              <Text style={[styles.marksText, { color: theme.textSecondary }]}>
+              <Text style={[styles.percentText, { color: isDark ? theme.text : '#fff', fontWeight: '800' }]}>{currentScore?.percentage?.toFixed(1) || 0}%</Text>
+              <Text style={[styles.marksText, { color: isDark ? theme.textSecondary : 'rgba(255,255,255,0.9)' }]}>
                 {currentScore?.totalObtained?.toFixed(1) || 0} / {currentScore?.totalMax || 0} marks
               </Text>
               {currentScore?.remainingMarks > 0 && (
-                <Text style={[styles.remainingText, { color: theme.textMuted }]}>
+                <Text style={[styles.remainingText, { color: isDark ? theme.textMuted : 'rgba(255,255,255,0.7)' }]}>
                   ({currentScore.enteredPercentage?.toFixed(0)}% on entered • {currentScore.remainingMarks} marks left)
                 </Text>
               )}
@@ -221,17 +264,17 @@ export default function CourseDetailScreen({ route, navigation }) {
           
           {/* Max Possible Grade - only show if not complete */}
           {currentScore?.remainingMarks > 0 && currentScore?.maxPossibleGrade && (
-            <View style={[styles.maxPossibleRow, { backgroundColor: isDark ? '#1a1a1a' : '#f8fafc' }]}>
-              <Text style={[styles.maxPossibleLabel, { color: theme.textSecondary }]}>Max possible:</Text>
-              <Text style={[styles.maxPossibleGrade, { color: getGradeColor(currentScore.maxPossibleGrade) }]}>
+            <View style={[styles.maxPossibleRow, { backgroundColor: isDark ? '#1a1a1a' : 'rgba(255,255,255,0.2)' }]}>
+              <Text style={[styles.maxPossibleLabel, { color: isDark ? theme.textSecondary : 'rgba(255,255,255,0.8)' }]}>Max possible:</Text>
+              <Text style={[styles.maxPossibleGrade, { color: isDark ? getGradeColor(currentScore.maxPossibleGrade) : '#fff', fontWeight: '700' }]}>
                 {currentScore.maxPossibleGrade} ({currentScore.maxPossiblePercentage?.toFixed(0)}%)
               </Text>
             </View>
           )}
           
-          <View style={[styles.riskBanner, { backgroundColor: risk?.color + '20' }]}>
+          <View style={[styles.riskBanner, { backgroundColor: isDark ? (risk?.color + '20') : 'rgba(255,255,255,0.25)' }]}>
             <Text style={styles.riskEmoji}>{risk?.emoji}</Text>
-            <Text style={[styles.riskText, { color: risk?.color }]}>{risk?.reason}</Text>
+            <Text style={[styles.riskText, { color: isDark ? risk?.color : '#fff', fontWeight: '600' }]}>{risk?.reason}</Text>
           </View>
         </View>
 
@@ -297,10 +340,6 @@ export default function CourseDetailScreen({ route, navigation }) {
                 ))}
               </>
             )}
-            
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSaveMarks}>
-              <Text style={styles.saveBtnText}>Save Marks</Text>
-            </TouchableOpacity>
           </View>
         )}
 
@@ -419,10 +458,10 @@ export default function CourseDetailScreen({ route, navigation }) {
       {activeTab === 'marks' && (
         <View style={[styles.saveButtonContainer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
           <TouchableOpacity
-            style={[styles.saveButton, { backgroundColor: theme.success }]}
+            style={[styles.saveButton, isDark ? { backgroundColor: theme.success } : styles.saveButtonLight]}
             onPress={handleSaveMarks}
           >
-            <Text style={styles.saveButtonText}>Save Marks</Text>
+            <Text style={styles.saveButtonText}>💾 Save Marks</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -439,6 +478,53 @@ export default function CourseDetailScreen({ route, navigation }) {
         showCancel={false}
         icon="✅"
       />
+
+      {/* Edit Course Dialog */}
+      <Modal
+        visible={editDialog.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditDialog({ visible: false, name: '', courseCode: '' })}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Edit Course</Text>
+            
+            <Text style={[styles.modalLabel, { color: theme.textSecondary }]}>Course Name</Text>
+            <TextInput
+              style={[styles.modalInput, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
+              value={editDialog.name}
+              onChangeText={(text) => setEditDialog(prev => ({ ...prev, name: text }))}
+              placeholder="Course name"
+              placeholderTextColor={theme.textMuted}
+            />
+            
+            <Text style={[styles.modalLabel, { color: theme.textSecondary }]}>Course Code (optional)</Text>
+            <TextInput
+              style={[styles.modalInput, { backgroundColor: theme.bgSecondary, color: theme.text, borderColor: theme.border }]}
+              value={editDialog.courseCode}
+              onChangeText={(text) => setEditDialog(prev => ({ ...prev, courseCode: text }))}
+              placeholder="e.g., CS101"
+              placeholderTextColor={theme.textMuted}
+            />
+            
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalCancelBtn, { backgroundColor: theme.bgSecondary }]}
+                onPress={() => setEditDialog({ visible: false, name: '', courseCode: '' })}
+              >
+                <Text style={[styles.modalCancelText, { color: theme.textSecondary }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalSaveBtn, { backgroundColor: theme.purple }]}
+                onPress={handleSaveEdit}
+              >
+                <Text style={styles.modalSaveText}>Save Changes</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -452,8 +538,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 32,
+    padding: 20,
+    paddingBottom: 100,
   },
   errorText: {
     fontSize: 16,
@@ -464,30 +550,47 @@ const styles = StyleSheet.create({
   
   // Header
   header: {
-    marginBottom: 16,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   courseCode: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#6366f1',
-    marginBottom: 4,
+    marginBottom: 6,
+    letterSpacing: 0.5,
   },
   courseName: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
     color: '#1e293b',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   courseMeta: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#64748b',
+    fontWeight: '500',
+  },
+  editCourseBtn: {
+    padding: 10,
+    borderRadius: 12,
+    marginLeft: 12,
+  },
+  editCourseBtnIcon: {
+    fontSize: 18,
   },
   
   // Grade Card
   gradeCard: {
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
+    borderRadius: 24,
+    padding: 24,
+    marginBottom: 24,
   },
   gradeMain: {
     flexDirection: 'row',
@@ -495,57 +598,60 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   gradeText: {
-    fontSize: 56,
-    fontWeight: '800',
+    fontSize: 64,
+    fontWeight: '900',
   },
   gradeDetails: {
-    marginLeft: 16,
+    marginLeft: 20,
   },
   percentText: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: '#1e293b',
   },
   marksText: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#64748b',
-    marginTop: 2,
+    marginTop: 4,
+    fontWeight: '500',
   },
   remainingText: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#94a3b8',
-    marginTop: 4,
+    marginTop: 6,
   },
   maxPossibleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    marginTop: 8,
-    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginTop: 12,
+    gap: 8,
   },
   maxPossibleLabel: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#64748b',
+    fontWeight: '500',
   },
   maxPossibleGrade: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   riskBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    gap: 8,
+    padding: 14,
+    borderRadius: 12,
+    gap: 10,
+    marginTop: 4,
   },
   riskEmoji: {
-    fontSize: 16,
+    fontSize: 18,
   },
   riskText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     flex: 1,
   },
@@ -554,21 +660,26 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     backgroundColor: '#e2e8f0',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 20,
+    borderRadius: 16,
+    padding: 5,
+    marginBottom: 24,
   },
   tab: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 14,
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 12,
   },
   tabActive: {
     backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     color: '#64748b',
   },
@@ -577,46 +688,51 @@ const styles = StyleSheet.create({
   },
   
   // Marks Section
-  marksSection: {},
+  marksSection: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 20,
+  },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: '#1e293b',
-    marginBottom: 12,
+    marginBottom: 16,
   },
   markRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    backgroundColor: '#f8fafc',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 10,
   },
   markInfo: {
     flex: 1,
   },
   markLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: '#1e293b',
   },
   markTotal: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#64748b',
-    marginTop: 2,
+    marginTop: 4,
+    fontWeight: '500',
   },
   markInput: {
-    backgroundColor: '#f1f5f9',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    fontSize: 18,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    fontSize: 20,
     fontWeight: '700',
     color: '#1e293b',
-    minWidth: 80,
+    minWidth: 90,
     textAlign: 'center',
+    borderWidth: 2,
+    borderColor: '#e2e8f0',
   },
   saveBtn: {
     backgroundColor: '#4f46e5',
@@ -744,5 +860,100 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#1e293b',
+  },
+  
+  // Save Button Container
+  saveButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    paddingBottom: 24,
+    borderTopWidth: 1,
+  },
+  saveButton: {
+    backgroundColor: '#10b981',
+    borderRadius: 16,
+    padding: 18,
+    alignItems: 'center',
+  },
+  saveButtonLight: {
+    backgroundColor: '#6366f1',
+    borderRadius: 16,
+    padding: 18,
+    alignItems: 'center',
+    shadowColor: '#4f46e5',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 24,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  modalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+    marginTop: 12,
+  },
+  modalInput: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalCancelText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalSaveBtn: {
+    flex: 2,
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalSaveText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#fff',
   },
 });

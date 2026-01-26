@@ -34,6 +34,7 @@ export default function SemesterDetailScreen({ route, navigation }) {
   const semester = getSemester(semesterId);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const [editMode, setEditMode] = useState(false); // For editing past semesters
   
   // Dialog states
   const [errorDialog, setErrorDialog] = useState({ visible: false, title: '', message: '' });
@@ -203,14 +204,25 @@ export default function SemesterDetailScreen({ route, navigation }) {
               </View>
             )}
           </View>
-          <View style={[styles.gpaCard, { backgroundColor: isDark ? '#1a1a2e' : '#f5f3ff' }, semester.isPast && { backgroundColor: isDark ? '#0a1a0f' : '#f0fdf4' }]}>
-            <Text style={[styles.gpaLabel, { color: theme.textSecondary }]}>{semester.isPast ? 'Final GPA' : 'Semester GPA'}</Text>
-            <Text style={[styles.gpaValue, { color: semester.isPast ? theme.success : theme.purple }]}>{formatGPA(gpaResult.gpa)}</Text>
-            <Text style={[styles.gpaInfo, { color: theme.textMuted }]}>
+          <View style={[
+            styles.gpaCard, 
+            isDark 
+              ? { backgroundColor: semester.isPast ? '#0a1a0f' : '#1a1a2e' }
+              : semester.isPast 
+                ? styles.gpaCardPastLight 
+                : styles.gpaCardCurrentLight
+          ]}>
+            <Text style={[styles.gpaLabel, { color: isDark ? theme.textSecondary : '#fff', fontWeight: '600' }]}>
+              {semester.isPast ? 'Final GPA' : 'Semester GPA'}
+            </Text>
+            <Text style={[styles.gpaValue, { color: isDark ? (semester.isPast ? theme.success : theme.purple) : '#fff', fontWeight: '800' }]}>
+              {formatGPA(gpaResult.gpa)}
+            </Text>
+            <Text style={[styles.gpaInfo, { color: isDark ? theme.textMuted : 'rgba(255,255,255,0.85)', fontWeight: '500' }]}>
               {gpaResult.totalCreditHours} credits • {semester.courses?.length || 0} courses
             </Text>
             {semester.isPast && (
-              <Text style={[styles.gpaNoteText, { color: theme.textMuted }]}>🔒 This semester is complete</Text>
+              <Text style={[styles.gpaNoteText, { color: isDark ? theme.textMuted : 'rgba(255,255,255,0.9)' }]}>🔒 This semester is complete</Text>
             )}
           </View>
           
@@ -240,10 +252,21 @@ export default function SemesterDetailScreen({ route, navigation }) {
               <Text style={[styles.addBtnText, { color: theme.purple }]}>+ Add Course</Text>
             </TouchableOpacity>
           )}
-          {semester.isPast && (
-            <View style={[styles.lockedBadge, { backgroundColor: theme.bgSecondary }]}>
+          {semester.isPast && !editMode && (
+            <TouchableOpacity 
+              style={[styles.lockedBadge, { backgroundColor: theme.bgSecondary }]}
+              onPress={() => setEditMode(true)}
+            >
               <Text style={[styles.lockedBadgeText, { color: theme.textMuted }]}>🔒 Locked</Text>
-            </View>
+            </TouchableOpacity>
+          )}
+          {semester.isPast && editMode && (
+            <TouchableOpacity 
+              style={[styles.editModeBadge, { backgroundColor: isDark ? '#1a1500' : '#fef3c7', borderColor: theme.warning }]}
+              onPress={() => setEditMode(false)}
+            >
+              <Text style={[styles.editModeBadgeText, { color: theme.warning }]}>✏️ Done Editing</Text>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -260,32 +283,26 @@ export default function SemesterDetailScreen({ route, navigation }) {
               style={[
                 styles.courseCard, 
                 { backgroundColor: theme.card, borderColor: theme.border },
-                semester.isPast && { backgroundColor: isDark ? '#0a1a0f' : '#f0fdf4', borderColor: isDark ? '#0a2a15' : '#bbf7d0' }
+                semester.isPast && !editMode && { backgroundColor: isDark ? '#0a1a0f' : '#f0fdf4', borderColor: isDark ? '#0a2a15' : '#bbf7d0' },
+                semester.isPast && editMode && { backgroundColor: isDark ? '#1a1500' : '#fffbeb', borderColor: theme.warning }
               ]}
-              onPress={() => !semester.isPast && handleCoursePress(course)}
-              onLongPress={() => !semester.isPast && handleDeleteCourse(course.id, course.name)}
-              activeOpacity={semester.isPast ? 1 : 0.7}
+              onPress={() => {
+                if (!semester.isPast) handleCoursePress(course);
+                // In edit mode for past, allow editing grade
+              }}
+              onLongPress={() => {
+                if (!semester.isPast || editMode) {
+                  handleDeleteCourse(course.id, course.name);
+                }
+              }}
+              activeOpacity={semester.isPast && !editMode ? 1 : 0.7}
             >
               <View style={styles.courseHeader}>
                 <View style={styles.courseInfo}>
                   {course.courseCode && (
                     <Text style={[styles.courseCode, { color: theme.textMuted }]}>{course.courseCode}</Text>
                   )}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.courseName, { flex: 1, color: theme.text }]}>{course.name}</Text>
-                    {!semester.isPast && (
-                      <TouchableOpacity
-                        style={[styles.editNameBtn, { backgroundColor: theme.bgSecondary }]}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          handleEditCourseName(course);
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Text style={[styles.editNameBtnText, { color: theme.primary }]}>Edit</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
+                  <Text style={[styles.courseName, { color: theme.text }]}>{course.name}</Text>
                   <View style={styles.courseMeta}>
                     <Text style={[styles.courseCredits, { color: theme.textSecondary }]}>{course.creditHours} CH</Text>
                     {course.hasLab && (
@@ -341,9 +358,16 @@ export default function SemesterDetailScreen({ route, navigation }) {
               )}
               
               {/* Final grade badge for past courses */}
-              {semester.isPast && (
+              {semester.isPast && !editMode && (
                 <View style={[styles.finalGradeBadge, { backgroundColor: theme.bgSecondary }]}>
                   <Text style={[styles.finalGradeText, { color: theme.textMuted }]}>Final Grade Locked</Text>
+                </View>
+              )}
+              
+              {/* Edit hint for past courses in edit mode */}
+              {semester.isPast && editMode && (
+                <View style={[styles.editHintBadge, { backgroundColor: isDark ? '#1a1500' : '#fef3c7' }]}>
+                  <Text style={[styles.editHintText, { color: theme.warning }]}>Long press to delete</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -632,12 +656,38 @@ const styles = StyleSheet.create({
   },
   gpaCard: {
     backgroundColor: '#4f46e5',
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 20,
+    padding: 24,
     alignItems: 'center',
   },
   gpaCardPast: {
     backgroundColor: '#16a34a',
+  },
+  gpaCardCurrentLight: {
+    backgroundColor: '#6366f1',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#4f46e5',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  gpaCardPastLight: {
+    backgroundColor: '#22c55e',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#16a34a',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   gpaLabel: {
     fontSize: 12,
@@ -686,6 +736,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#16a34a',
+  },
+  editModeBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  editModeBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   addBtn: {
     backgroundColor: '#e0e7ff',
@@ -800,6 +860,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#16a34a',
     fontWeight: '500',
+  },
+  editHintBadge: {
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    borderRadius: 6,
+  },
+  editHintText: {
+    fontSize: 11,
+    fontWeight: '500',
+    opacity: 0.8,
   },
   
   // Progress bar

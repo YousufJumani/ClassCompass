@@ -77,32 +77,32 @@ export default function GradesDashboardScreen({ navigation }) {
     <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* CGPA Overview Card - Only from completed semesters */}
-        <View style={[styles.cgpaCard, { backgroundColor: theme.card }]}>
-          <Text style={[styles.cgpaLabel, { color: theme.textSecondary }]}>Official CGPA</Text>
+        <View style={[styles.cgpaCard, isDark ? { backgroundColor: theme.card } : styles.cgpaCardLight]}>
+          <Text style={[styles.cgpaLabel, { color: isDark ? theme.textSecondary : '#e2e8f0', fontWeight: '600' }]}>Official CGPA</Text>
           <View style={styles.cgpaRow}>
-            <Text style={[styles.cgpaValue, { color: cgpaStatus.color }]}>
+            <Text style={[styles.cgpaValue, { color: isDark ? cgpaStatus.color : '#fff', fontWeight: '800' }]}>
               {formatGPA(computed.cgpa || 0)}
             </Text>
             <Text style={styles.cgpaEmoji}>{cgpaStatus.emoji}</Text>
           </View>
-          <Text style={[styles.cgpaStatus, { color: cgpaStatus.color }]}>
+          <Text style={[styles.cgpaStatus, { color: isDark ? cgpaStatus.color : '#fbbf24', fontWeight: '700' }]}>
             {cgpaStatus.status}
           </Text>
-          <Text style={[styles.cgpaNote, { color: theme.textMuted }]}>Based on completed semesters only</Text>
-          <View style={[styles.cgpaStats, { borderTopColor: theme.border }]}>
+          <Text style={[styles.cgpaNote, { color: isDark ? theme.textMuted : '#cbd5e1' }]}>Based on completed semesters only</Text>
+          <View style={[styles.cgpaStats, { borderTopColor: isDark ? theme.border : 'rgba(255,255,255,0.15)' }]}>
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>{computed.totalCredits || 0}</Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Credits</Text>
+              <Text style={[styles.statValue, { color: isDark ? theme.text : '#fff', fontWeight: '700' }]}>{computed.totalCredits || 0}</Text>
+              <Text style={[styles.statLabel, { color: isDark ? theme.textMuted : '#cbd5e1' }]}>Credits</Text>
             </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
+            <View style={[styles.statDivider, { backgroundColor: isDark ? theme.border : 'rgba(255,255,255,0.15)' }]} />
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>{computed.totalCourses || 0}</Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Courses</Text>
+              <Text style={[styles.statValue, { color: isDark ? theme.text : '#fff', fontWeight: '700' }]}>{computed.totalCourses || 0}</Text>
+              <Text style={[styles.statLabel, { color: isDark ? theme.textMuted : '#cbd5e1' }]}>Courses</Text>
             </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
+            <View style={[styles.statDivider, { backgroundColor: isDark ? theme.border : 'rgba(255,255,255,0.15)' }]} />
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>{semesters.filter(s => s.isPast).length}</Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Completed</Text>
+              <Text style={[styles.statValue, { color: isDark ? theme.text : '#fff', fontWeight: '700' }]}>{semesters.filter(s => s.isPast).length}</Text>
+              <Text style={[styles.statLabel, { color: isDark ? theme.textMuted : '#cbd5e1' }]}>Completed</Text>
             </View>
           </View>
           
@@ -113,21 +113,21 @@ export default function GradesDashboardScreen({ navigation }) {
             const currentSem = currentSemesters[0];
             return (
               <TouchableOpacity 
-                style={[styles.currentSemesterPreview, { backgroundColor: theme.bgSecondary }]}
+                style={[styles.currentSemesterPreview, isDark ? { backgroundColor: theme.bgSecondary } : styles.currentSemesterPreviewLight]}
                 onPress={() => navigation.navigate('SemesterDetail', { semesterId: currentSem.id })}
                 activeOpacity={0.7}
               >
                 <View style={styles.currentSemesterHeader}>
-                  <Text style={[styles.previewLabel, { color: theme.text }]}>Current: {currentSem.name}</Text>
-                  <Text style={[styles.previewArrow, { color: theme.primary }]}>→</Text>
+                  <Text style={[styles.previewLabel, { color: isDark ? theme.text : '#fff', fontWeight: '600' }]}>Current: {currentSem.name}</Text>
+                  <Text style={[styles.previewArrow, { color: isDark ? theme.primary : '#fbbf24' }]}>→</Text>
                 </View>
-                <Text style={[styles.previewGPA, { color: theme.textSecondary }]}>
+                <Text style={[styles.previewGPA, { color: isDark ? theme.textSecondary : '#fbbf24', fontWeight: '700' }]}>
                   GPA: {formatGPA(computed.currentSemesterGPA)} ({computed.currentSemesterCredits} CH)
                 </Text>
-                <Text style={[styles.previewProjected, { color: theme.primary }]}>
+                <Text style={[styles.previewProjected, { color: isDark ? theme.primary : '#e2e8f0', fontWeight: '500' }]}>
                   Projected CGPA: {formatGPA(computed.projectedCgpa || 0)}
                 </Text>
-                <Text style={[styles.previewTapHint, { color: theme.textMuted }]}>Tap to open</Text>
+                <Text style={[styles.previewTapHint, { color: isDark ? theme.textMuted : 'rgba(255,255,255,0.6)' }]}>Tap to open</Text>
               </TouchableOpacity>
             );
           })()}
@@ -136,7 +136,7 @@ export default function GradesDashboardScreen({ navigation }) {
         {/* Quick Actions */}
         <View style={styles.quickActions}>
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: theme.purple }]}
+            style={[styles.actionBtn, { backgroundColor: isDark ? theme.purple : '#6366f1' }]}
             onPress={() => navigation.navigate('CGPACalculator')}
           >
             <Text style={styles.actionBtnIcon}>🎯</Text>
@@ -439,11 +439,24 @@ const styles = StyleSheet.create({
   
   // CGPA Card
   cgpaCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 24,
     alignItems: 'center',
     marginBottom: 16,
+  },
+  cgpaCardLight: {
+    backgroundColor: '#1e293b',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.1)',
   },
   cgpaLabel: {
     fontSize: 14,
@@ -501,11 +514,18 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   currentSemesterPreview: {
-    backgroundColor: '#1e293b',
     borderRadius: 12,
-    padding: 12,
-    marginTop: 8,
+    padding: 14,
+    marginTop: 12,
     width: '100%',
+  },
+  currentSemesterPreviewLight: {
+    backgroundColor: 'rgba(99, 102, 241, 0.9)',
+    shadowColor: '#6366f1',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   currentSemesterHeader: {
     flexDirection: 'row',

@@ -213,7 +213,7 @@ export default function AddPastSemesterScreen({ navigation }) {
         </View>
         
         {/* Preview GPA Card */}
-        <View style={[styles.previewCard, { backgroundColor: theme.purple }]}>
+        <View style={[styles.previewCard, isDark ? { backgroundColor: theme.purple } : styles.previewCardLight]}>
           <Text style={styles.previewLabel}>Preview GPA</Text>
           <Text style={styles.previewGPA}>{formatGPA(previewGPA)}</Text>
           <Text style={styles.previewCredits}>{totalCredits} credit hours</Text>
@@ -346,6 +346,8 @@ export default function AddPastSemesterScreen({ navigation }) {
     </View>
   );
 }
+
+function getGradeColor(grade) {
   const colors = {
     'A': '#10b981', 'A-': '#34d399',
     'B+': '#3b82f6', 'B': '#60a5fa', 'B-': '#93c5fd',
@@ -458,10 +460,24 @@ const styles = StyleSheet.create({
   },
   previewCard: {
     backgroundColor: '#4f46e5',
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 20,
+    padding: 24,
     alignItems: 'center',
     marginBottom: 20,
+  },
+  previewCardLight: {
+    backgroundColor: '#6366f1',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 20,
+    shadowColor: '#4f46e5',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   previewLabel: {
     fontSize: 12,

@@ -219,16 +219,14 @@ export function calculateCourseScore(course) {
   const enteredPercentage = totalMaxEntered > 0 ? (totalObtained / totalMaxEntered) * 100 : 0;
   
   // For grade calculation:
-  // - If all major components entered (final done), use overall percentage
-  // - If still ongoing (final not done), use entered percentage for grade display
-  //   since it reflects how you're currently doing
+  // Always use overall percentage (marks obtained / total course marks)
+  // This gives a realistic view of where you actually stand in the course
+  // If you've only entered mids (15/20), your overall is 15/100 = 15%, not 75%
   const hasSignificantMarks = totalMaxEntered >= 20; // At least mid marks or equivalent
   const isCourseComplete = totalMaxEntered >= totalMax * 0.9; // 90% of marks entered
   
-  // Use overall percentage for grade when course is mostly complete,
-  // otherwise show "projected" grade based on current performance
-  const gradePercentage = isCourseComplete ? percentage : enteredPercentage;
-  const gradeInfo = getGradeFromPercent(gradePercentage);
+  // Use overall percentage for grade - shows true standing in the course
+  const gradeInfo = getGradeFromPercent(percentage);
   
   // Calculate max possible grade (if you get full marks on remaining)
   const maxPossibleMarks = totalObtained + (totalMax - totalMaxEntered);

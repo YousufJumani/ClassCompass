@@ -132,10 +132,14 @@ function gradeReducer(state, action) {
           c.isPastCourse ? createPastCourse(c) : createCourse(c)
         );
       }
+      
+      // Only set as current semester if it's NOT a past semester
+      const shouldSetAsCurrent = !action.payload.isPast && !action.payload.isComplete;
+      
       return {
         ...state,
         semesters: [...state.semesters, newSemester],
-        currentSemesterId: newSemester.id,
+        currentSemesterId: shouldSetAsCurrent ? newSemester.id : state.currentSemesterId,
         lastUpdated: new Date().toISOString(),
       };
     }
@@ -451,12 +455,17 @@ function gradeReducer(state, action) {
       if (completingSemester?.courses) {
         completingSemester.courses.forEach(course => {
           if (course.isBacklog) {
-            // Extract original course name from "[Backlog] CourseName" format
-            const originalName = course.name?.replace(/^\[Backlog\]\s*/, '');
-            if (originalName) {
-              // Find matching backlog entries by course name
+            // Match by originalCourseId first, then by name
+            if (course.originalCourseId) {
               (state.backlogCourses || []).forEach(backlog => {
-                if (backlog.courseName === originalName) {
+                if (backlog.originalCourseId === course.originalCourseId) {
+                  backlogCourseIdsInSemester.add(backlog.id);
+                }
+              });
+            } else if (course.name) {
+              // Fallback: match by course name directly
+              (state.backlogCourses || []).forEach(backlog => {
+                if (backlog.courseName === course.name) {
                   backlogCourseIdsInSemester.add(backlog.id);
                 }
               });
