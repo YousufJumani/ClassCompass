@@ -1,4 +1,4 @@
-# classcompasss Mobile App
+# ClassCompasss Mobile App
 
 React Native (Expo) attendance tracker focused on decision making and risk awareness for exam eligibility.
 
