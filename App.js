@@ -23,6 +23,11 @@ import AddPastSemesterScreen from './src/screens/AddPastSemesterScreen';
 import BacklogCoursesScreen from './src/screens/BacklogCoursesScreen';
 import RemindersScreen from './src/screens/RemindersScreen';
 import OnHoldCoursesScreen from './src/screens/OnHoldCoursesScreen';
+import FuturePlannerScreen from './src/screens/FuturePlannerScreen';
+import ScheduleScreen from './src/screens/ScheduleScreen';
+import TodayScreen from './src/screens/TodayScreen';
+import FinalCalculatorScreen from './src/screens/FinalCalculatorScreen';
+import InsightsScreen from './src/screens/InsightsScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -58,6 +63,9 @@ function AttendanceStack() {
       <Stack.Screen name="SubjectsList" component={SubjectsListScreen} />
       <Stack.Screen name="SubjectDetail" component={SubjectDetailScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
+      <Stack.Screen name="Schedule" component={ScheduleScreen} />
+      <Stack.Screen name="Today" component={TodayScreen} />
+      <Stack.Screen name="Insights" component={InsightsScreen} />
     </Stack.Navigator>
   );
 }
@@ -82,6 +90,11 @@ function GradesStack() {
       <Stack.Screen name="BacklogCourses" component={BacklogCoursesScreen} />
       <Stack.Screen name="Reminders" component={RemindersScreen} />
       <Stack.Screen name="OnHoldCourses" component={OnHoldCoursesScreen} />
+      <Stack.Screen name="FuturePlanner" component={FuturePlannerScreen} />
+      <Stack.Screen name="Schedule" component={ScheduleScreen} />
+      <Stack.Screen name="Today" component={TodayScreen} />
+      <Stack.Screen name="FinalCalculator" component={FinalCalculatorScreen} />
+      <Stack.Screen name="Insights" component={InsightsScreen} />
     </Stack.Navigator>
   );
 }

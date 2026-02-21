@@ -372,10 +372,12 @@ export const REMINDER_TYPES = {
   assignment: { label: 'Assignment', color: '#4CAF50', icon: 'document-text' },
   lab: { label: 'Lab Submission', color: '#2196F3', icon: 'flask' },
   quiz: { label: 'Quiz', color: '#FF9800', icon: 'help-circle' },
+  exam: { label: 'Exam', color: '#F44336', icon: 'school' },
   mid: { label: 'Midterm', color: '#F44336', icon: 'school' },
   final: { label: 'Final Exam', color: '#9C27B0', icon: 'ribbon' },
   presentation: { label: 'Presentation', color: '#00BCD4', icon: 'easel' },
   project: { label: 'Project', color: '#795548', icon: 'construct' },
+  class: { label: 'Class', color: '#3B82F6', icon: 'time' },
   other: { label: 'Other', color: '#607D8B', icon: 'ellipsis-horizontal' },
 };
 

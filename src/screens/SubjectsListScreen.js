@@ -107,8 +107,34 @@ export default function SubjectsListScreen({ navigation }) {
   return (
     <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.greeting, { color: theme.primary }]}>📚 Attendance Tracker</Text>
-        <Text style={[styles.title, { color: theme.text }]}>Your Subjects</Text>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={[styles.greeting, { color: theme.primary }]}>📚 Attendance Tracker</Text>
+            <Text style={[styles.title, { color: theme.text }]}>Your Subjects</Text>
+          </View>
+          <TouchableOpacity 
+            style={[styles.scheduleBtn, { backgroundColor: theme.primary + '15', borderColor: theme.primary }]}
+            onPress={() => navigation.navigate('Schedule')}
+          >
+            <Text style={{ fontSize: 18 }}>📅</Text>
+            <Text style={[styles.scheduleBtnText, { color: theme.primary }]}>Schedule</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.scheduleBtn, { backgroundColor: '#10b981' + '15', borderColor: '#10b981' }]}
+            onPress={() => navigation.navigate('Today')}
+          >
+            <Text style={{ fontSize: 18 }}>⚡</Text>
+            <Text style={[styles.scheduleBtnText, { color: '#10b981' }]}>Today</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity 
+          style={[styles.insightsBtn, { backgroundColor: theme.card }]}
+          onPress={() => navigation.navigate('Insights')}
+        >
+          <Text style={{ fontSize: 16 }}>📊</Text>
+          <Text style={[styles.insightsBtnText, { color: theme.text }]}>Smart Insights</Text>
+          <Text style={[styles.insightsBtnArrow, { color: theme.textSecondary }]}>→</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Overall Stats Card */}
@@ -278,6 +304,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 60,
     paddingBottom: 16,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  scheduleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  scheduleBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   greeting: {
     fontSize: 14,
@@ -519,5 +563,22 @@ const styles = StyleSheet.create({
   confirmButtonText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  insightsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginTop: 12,
+    gap: 8,
+  },
+  insightsBtnText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  insightsBtnArrow: {
+    fontSize: 16,
   },
 });

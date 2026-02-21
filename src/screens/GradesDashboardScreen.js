@@ -150,6 +150,14 @@ export default function GradesDashboardScreen({ navigation }) {
             <Text style={styles.actionBtnIcon}>🔮</Text>
             <Text style={styles.actionBtnText}>What-If</Text>
           </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: '#8b5cf6' }]}
+            onPress={() => navigation.navigate('FuturePlanner')}
+          >
+            <Text style={styles.actionBtnIcon}>🚀</Text>
+            <Text style={styles.actionBtnText}>Planner</Text>
+          </TouchableOpacity>
         </View>
         
         {/* More Actions Row */}
@@ -204,6 +212,33 @@ export default function GradesDashboardScreen({ navigation }) {
               }
               return null;
             })()}
+          </TouchableOpacity>
+        </View>
+
+        {/* Smart Tools Row */}
+        <View style={styles.smartToolsRow}>
+          <TouchableOpacity
+            style={[styles.smartToolBtn, { backgroundColor: theme.card }]}
+            onPress={() => navigation.navigate('FinalCalculator')}
+          >
+            <Text style={styles.smartToolIcon}>🎯</Text>
+            <View style={styles.smartToolContent}>
+              <Text style={[styles.smartToolLabel, { color: theme.text }]}>Final Calculator</Text>
+              <Text style={[styles.smartToolHint, { color: theme.textSecondary }]}>What do I need to pass?</Text>
+            </View>
+            <Text style={[styles.smartToolArrow, { color: theme.textSecondary }]}>→</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[styles.smartToolBtn, { backgroundColor: theme.card }]}
+            onPress={() => navigation.navigate('Insights')}
+          >
+            <Text style={styles.smartToolIcon}>📊</Text>
+            <View style={styles.smartToolContent}>
+              <Text style={[styles.smartToolLabel, { color: theme.text }]}>Smart Insights</Text>
+              <Text style={[styles.smartToolHint, { color: theme.textSecondary }]}>Patterns & predictions</Text>
+            </View>
+            <Text style={[styles.smartToolArrow, { color: theme.textSecondary }]}>→</Text>
           </TouchableOpacity>
         </View>
 
@@ -875,5 +910,34 @@ const styles = StyleSheet.create({
   modalSaveText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  smartToolsRow: {
+    gap: 10,
+    marginBottom: 24,
+  },
+  smartToolBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 2,
+  },
+  smartToolIcon: {
+    fontSize: 24,
+    marginRight: 12,
+  },
+  smartToolContent: {
+    flex: 1,
+  },
+  smartToolLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  smartToolHint: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  smartToolArrow: {
+    fontSize: 18,
   },
 });

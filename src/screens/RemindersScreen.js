@@ -11,11 +11,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useGrades } from '../store/gradeStore';
 import { useTheme } from '../store/themeStore';
 import { createReminder, REMINDER_TYPES } from '../models/gradeModels';
 import CustomDialog from '../components/CustomDialog';
 import * as Notifications from 'expo-notifications';
+import {
+  NOTIFICATION_TIMINGS,
+  scheduleSmartNotifications,
+  suggestReminders,
+  getScheduledNotifications,
+  setupNotificationCategories,
+} from '../logic/smartReminders';
+
+const ACADEMIC_CALENDAR_KEY = '@academic_calendar';
 
 // Configure notifications
 Notifications.setNotificationHandler({
@@ -269,6 +279,25 @@ export default function RemindersScreen({ navigation }) {
   const [errorDialog, setErrorDialog] = useState({ visible: false, message: '' });
   const [deleteDialog, setDeleteDialog] = useState({ visible: false, reminder: null });
   const [infoDialog, setInfoDialog] = useState({ visible: false, title: '', message: '' });
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [scheduledNotifs, setScheduledNotifs] = useState([]);
+  const [academicCalendar, setAcademicCalendar] = useState(null);
+  
+  const reminders = state.reminders || [];
+  
+  // Load academic calendar
+  useEffect(() => {
+    AsyncStorage.getItem(ACADEMIC_CALENDAR_KEY)
+      .then(saved => {
+        if (saved) setAcademicCalendar(JSON.parse(saved));
+      })
+      .catch(() => {});
+  }, []);
+  
+  // Smart suggestions using academic calendar
+  const suggestions = useMemo(() => {
+    return suggestReminders(state.semesters || [], reminders, academicCalendar);
+  }, [state.semesters, reminders, academicCalendar]);
   
   // Form state
   const [formData, setFormData] = useState({
@@ -286,12 +315,17 @@ export default function RemindersScreen({ navigation }) {
     enableNotification: true,
   });
   
-  const reminders = state.reminders || [];
   const currentSemesters = (state.semesters || []).filter(s => !s.isPast);
   
-  // Request notification permissions on mount
+  // Request notification permissions and setup on mount
   useEffect(() => {
-    requestNotificationPermission();
+    const init = async () => {
+      await requestNotificationPermission();
+      await setupNotificationCategories();
+      const notifs = await getScheduledNotifications();
+      setScheduledNotifs(notifs);
+    };
+    init();
   }, []);
   
   const requestNotificationPermission = async () => {
@@ -303,24 +337,26 @@ export default function RemindersScreen({ navigation }) {
     }
   };
   
-  // Schedule notification for a reminder
+  // Schedule SMART notifications for a reminder
   const scheduleNotification = async (reminder) => {
     if (!notificationPermission || !reminder.enableNotification) return;
     
     try {
-      const dueDate = new Date(reminder.dueDate);
-      const notifyDate = new Date(dueDate);
-      notifyDate.setDate(notifyDate.getDate() - 1); // Notify 1 day before
-      notifyDate.setHours(9, 0, 0, 0); // At 9 AM
+      // Use smart notifications - multiple timings based on type
+      const result = await scheduleSmartNotifications(reminder, {
+        enableMultiple: true, // Schedule all timing notifications
+      });
       
-      if (notifyDate > new Date()) {
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: 'Reminder: ' + reminder.title,
-            body: reminder.courseName ? 'Due tomorrow for ' + reminder.courseName : 'Due tomorrow!',
-            data: { reminderId: reminder.id },
-          },
-          trigger: notifyDate,
+      if (result.scheduledIds.length > 0) {
+        const notifs = await getScheduledNotifications();
+        setScheduledNotifs(notifs);
+        
+        // Show confirmation with timing info
+        const timings = result.scheduledIds.map(s => s.timing).join(', ');
+        setInfoDialog({
+          visible: true,
+          title: '🔔 Smart Reminders Set',
+          message: `${result.scheduledIds.length} notification(s) scheduled:\n${timings}`,
         });
       }
     } catch (error) {
@@ -670,7 +706,43 @@ export default function RemindersScreen({ navigation }) {
           <Text style={[styles.statValue, { color: '#10b981' }]}>{reminders.filter(r => r.isCompleted).length}</Text>
           <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Done</Text>
         </View>
+        <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
+        <View style={styles.statItem}>
+          <Text style={[styles.statValue, { color: '#f59e0b' }]}>{scheduledNotifs.length}</Text>
+          <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Scheduled</Text>
+        </View>
       </View>
+      
+      {/* Smart Suggestions Banner */}
+      {suggestions.length > 0 && (
+        <TouchableOpacity
+          style={[styles.suggestionBanner, { backgroundColor: '#10b98115', borderColor: '#10b981' }]}
+          onPress={() => setShowSuggestions(true)}
+        >
+          <View style={styles.suggestionBannerLeft}>
+            <Ionicons name='bulb' size={20} color='#10b981' />
+            <Text style={[styles.suggestionBannerText, { color: '#10b981' }]}>
+              💡 {suggestions.length} Smart Suggestion{suggestions.length > 1 ? 's' : ''}
+              {academicCalendar?.midStart ? ' (Calendar)' : ''}
+            </Text>
+          </View>
+          <Ionicons name='chevron-forward' size={18} color='#10b981' />
+        </TouchableOpacity>
+      )}
+      
+      {/* Calendar Setup Hint */}
+      {!academicCalendar?.midStart && suggestions.length === 0 && (
+        <TouchableOpacity
+          style={[styles.calendarHintBanner, { backgroundColor: '#3b82f615', borderColor: '#3b82f6' }]}
+          onPress={() => navigation.navigate('Schedule')}
+        >
+          <Ionicons name='calendar' size={18} color='#3b82f6' />
+          <Text style={[styles.calendarHintText, { color: '#3b82f6' }]}>
+            📅 Set up your class schedule for smarter reminders
+          </Text>
+          <Ionicons name='arrow-forward' size={16} color='#3b82f6' />
+        </TouchableOpacity>
+      )}
       
       {/* Filter Tabs */}
       <View style={styles.filterTabs}>
@@ -887,9 +959,13 @@ export default function RemindersScreen({ navigation }) {
                 <View style={styles.toggleInfo}>
                   <Ionicons name='notifications' size={20} color='#f59e0b' />
                   <View style={styles.toggleLabels}>
-                    <Text style={[styles.toggleLabel, { color: theme.text }]}>Enable Notification</Text>
+                    <Text style={[styles.toggleLabel, { color: theme.text }]}>🔔 Smart Notifications</Text>
                     <Text style={[styles.toggleHint, { color: theme.textSecondary }]}>
-                      Get reminded 1 day before due date
+                      {formData.type === 'exam' ? 'Get reminded 1 week, 3 days, 1 day before & exam day' :
+                       formData.type === 'quiz' ? 'Get reminded 2 days & 1 day before' :
+                       formData.type === 'project' ? 'Get reminded 1 week, 3 days & 1 day before' :
+                       formData.type === 'presentation' ? 'Get reminded 3 days, night before & presentation day' :
+                       'Get reminded 1 day before & same day evening'}
                     </Text>
                   </View>
                 </View>
@@ -998,6 +1074,82 @@ export default function RemindersScreen({ navigation }) {
         showCancel={false}
         icon="🔔"
       />
+
+      {/* Smart Suggestions Modal */}
+      <Modal visible={showSuggestions} animationType='slide' transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.bg, maxHeight: '80%' }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.border }]}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>💡 Smart Suggestions</Text>
+              <TouchableOpacity onPress={() => setShowSuggestions(false)}>
+                <Ionicons name='close' size={24} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView style={styles.modalBody}>
+              <Text style={[styles.suggestionIntro, { color: theme.textSecondary }]}>
+                Based on your courses, here are reminders you might want to add:
+              </Text>
+              
+              {suggestions.map((suggestion, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={[styles.suggestionCard, { backgroundColor: theme.card }]}
+                  onPress={async () => {
+                    const reminderData = createReminder({
+                      title: suggestion.title,
+                      type: suggestion.type,
+                      dueDate: suggestion.suggestedDue.toISOString(),
+                      courseId: suggestion.courseId,
+                      courseName: suggestion.courseName,
+                      semesterId: suggestion.semesterId,
+                      priority: suggestion.priority,
+                      enableNotification: true,
+                    });
+                    addReminder(reminderData);
+                    await scheduleNotification(reminderData);
+                    setShowSuggestions(false);
+                  }}
+                >
+                  <View style={styles.suggestionCardTop}>
+                    <View style={[styles.suggestionIcon, { backgroundColor: REMINDER_TYPES[suggestion.type]?.color + '20' }]}>
+                      <Ionicons 
+                        name={REMINDER_TYPES[suggestion.type]?.icon || 'document'} 
+                        size={20} 
+                        color={REMINDER_TYPES[suggestion.type]?.color || theme.primary} 
+                      />
+                    </View>
+                    <View style={styles.suggestionInfo}>
+                      <Text style={[styles.suggestionTitle, { color: theme.text }]}>
+                        {suggestion.title}
+                      </Text>
+                      <Text style={[styles.suggestionMeta, { color: theme.textSecondary }]}>
+                        {suggestion.courseName} • {suggestion.suggestedDue.toLocaleDateString()}
+                      </Text>
+                    </View>
+                    <Ionicons name='add-circle' size={28} color={theme.primary} />
+                  </View>
+                  <Text style={[styles.suggestionReason, { color: theme.textSecondary }]}>
+                    💭 {suggestion.reason}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              
+              {suggestions.length === 0 && (
+                <View style={styles.emptyState}>
+                  <Ionicons name='checkmark-circle' size={48} color='#10b981' />
+                  <Text style={[styles.emptyTitle, { color: theme.text }]}>All Caught Up!</Text>
+                  <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                    No suggestions right now. You've added reminders for all predicted deadlines.
+                  </Text>
+                </View>
+              )}
+              
+              <View style={{ height: 20 }} />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1354,5 +1506,81 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  // Smart Suggestions styles
+  suggestionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  suggestionBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  suggestionBannerText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  suggestionIntro: {
+    fontSize: 14,
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  suggestionCard: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  suggestionCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  suggestionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suggestionInfo: {
+    flex: 1,
+  },
+  suggestionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  suggestionMeta: {
+    fontSize: 12,
+  },
+  suggestionReason: {
+    fontSize: 12,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(128,128,128,0.2)',
+    fontStyle: 'italic',
+  },
+  calendarHintBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 8,
+  },
+  calendarHintText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
   },
 });

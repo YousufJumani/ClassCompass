@@ -1,0 +1,12 @@
+let amount = 5500;
+let isPremium = true;
+let discount = 0;
+
+if (amount > 5000 && isPremium) {
+    discount = 0.20;
+} else if (amount > 3000) {
+    discount = 0.10;
+}
+
+let finalPrice = amount - (amount * discount);
+console.log(`Final Price: ${finalPrice}`);
